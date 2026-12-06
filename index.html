@@ -1,0 +1,1696 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="가계부">
+<meta name="theme-color" content="#F4F5F7">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<title>가계부 - Personal Finance Tracker</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #F4F5F7;
+  --card: #FFFFFF;
+  --ink: #191D24;
+  --text: #343A43;
+  --muted: #767E8A;
+  --faint: #99A0AB;
+  --line: #E7E9EE;
+  --line-soft: #F0F2F5;
+  --accent: #3E63DD;
+  --accent-bg: rgba(62,99,221,0.08);
+  --income: #2FA875;
+  --income-bg: rgba(47,168,117,0.10);
+  --expense: #E5484D;
+  --expense-bg: rgba(229,72,77,0.09);
+  --savings: #E8930C;
+  --savings-bg: rgba(232,147,12,0.10);
+  --balance: #3E63DD;
+  --balance-bg: rgba(62,99,221,0.08);
+  --shadow-xs: 0 1px 2px rgba(16,24,40,0.04);
+  --shadow-sm: 0 1px 2px rgba(16,24,40,0.05), 0 2px 8px rgba(16,24,40,0.04);
+  --shadow-md: 0 4px 16px rgba(16,24,40,0.08);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+::selection { background: rgba(62,99,221,0.15); }
+
+.container { max-width: 1200px; margin: 0 auto; padding: 28px 24px; }
+
+/* ===== Header ===== */
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.overline {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--faint);
+  margin-bottom: 2px;
+}
+header h1 {
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.month-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 5px 6px;
+  box-shadow: var(--shadow-xs);
+}
+.month-nav button {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  transition: background 0.15s, color 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.month-nav button:hover { background: var(--line-soft); color: var(--ink); }
+.month-nav span {
+  font-size: 14.5px;
+  font-weight: 600;
+  min-width: 106px;
+  text-align: center;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== Hero (이번 달 요약) ===== */
+.hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #FFFFFF 0%, #F5F8FF 55%, #EEF3FF 100%);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 28px;
+  color: var(--ink);
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-sm);
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) minmax(0, 1.9fr);
+  gap: 28px;
+  align-items: center;
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  right: -90px;
+  top: -110px;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(62,99,221,0.09), transparent);
+  pointer-events: none;
+}
+.hero-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.hero-main .card-value {
+  font-size: 38px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.hero-main .card-value.expense { color: var(--expense); }
+.hero-main .card-change { margin-top: 10px; }
+.hero-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  position: relative;
+}
+.hero-stat {
+  background: rgba(255,255,255,0.82);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px 16px;
+  min-width: 0;
+  box-shadow: var(--shadow-xs);
+}
+.hero-stat-label {
+  display: flex;
+  align-items: center;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-bottom: 7px;
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 7px;
+  flex-shrink: 0;
+}
+.hero-stat-main { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.hero-stat .card-value {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.card-change {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+.card-change:empty { display: none; }
+.hero .card-change.up { background: var(--income-bg); color: var(--income); }
+.hero .card-change.down { background: var(--expense-bg); color: var(--expense); }
+
+/* ===== Charts Grid ===== */
+.charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.chart-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: var(--shadow-xs);
+  min-width: 0;
+}
+.chart-card h3 {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  margin-bottom: 18px;
+}
+.chart-container { position: relative; width: 100%; }
+.chart-container.doughnut { max-width: 300px; margin: 0 auto; }
+
+/* ===== Daily expense detail panel ===== */
+.daily-detail {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  animation: slideDown 0.25s ease-out;
+}
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.daily-detail-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.daily-detail-date { font-weight: 700; font-size: 14px; flex: 1; color: var(--ink); }
+.daily-detail-total { font-weight: 700; font-size: 14px; color: var(--expense); font-variant-numeric: tabular-nums; }
+.daily-detail-close {
+  background: none;
+  border: none;
+  font-size: 20px;
+  color: var(--faint);
+  cursor: pointer;
+  min-width: 40px;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  transition: background 0.15s, color 0.15s;
+}
+.daily-detail-close:hover { background: var(--line-soft); color: var(--ink); }
+.daily-detail-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 300px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.daily-detail-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.daily-detail-item:last-child { border-bottom: none; }
+.daily-detail-cat {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.daily-detail-desc {
+  flex: 1;
+  font-size: 13px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.daily-detail-amt { font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* ===== Stats Grid ===== */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(172px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px 20px;
+  box-shadow: var(--shadow-xs);
+  min-width: 0;
+}
+.stat-card .stat-label { font-size: 12px; font-weight: 500; color: var(--muted); }
+.stat-card .stat-value {
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  margin: 6px 0 2px;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stat-card .stat-sub { font-size: 11.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+
+/* ===== Transaction Table ===== */
+.table-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 24px;
+  overflow-x: auto;
+  box-shadow: var(--shadow-xs);
+  -webkit-overflow-scrolling: touch;
+}
+.table-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.table-header h3 { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); }
+.filter-btns {
+  display: flex;
+  gap: 2px;
+  background: var(--line-soft);
+  padding: 3px;
+  border-radius: 11px;
+}
+.filter-btn {
+  padding: 6px 13px;
+  border: none;
+  background: transparent;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s, box-shadow 0.15s;
+  white-space: nowrap;
+}
+.filter-btn:hover { color: var(--ink); }
+.filter-btn.active {
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(16,24,40,0.10);
+}
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 7px 12px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.search-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(62,99,221,0.10); }
+.search-box svg { color: var(--faint); flex-shrink: 0; }
+.search-box input {
+  border: none;
+  background: none;
+  outline: none;
+  font-size: 13px;
+  color: var(--ink);
+  width: 150px;
+}
+.search-box input::placeholder { color: var(--faint); }
+.search-highlight { background: rgba(62,99,221,0.16); border-radius: 3px; color: inherit; }
+
+table { width: 100%; border-collapse: collapse; }
+th {
+  text-align: left;
+  padding: 10px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--faint);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+td { padding: 13px 14px; font-size: 14px; border-bottom: 1px solid var(--line-soft); }
+td:first-child { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+tbody tr { transition: background 0.12s; }
+tbody tr:hover td { background: #FAFBFC; }
+.badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.badge.income { background: var(--income-bg); color: var(--income); }
+.badge.expense { background: var(--expense-bg); color: var(--expense); }
+.badge.savings { background: var(--savings-bg); color: var(--savings); }
+.amount { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.amount.income { color: var(--income); }
+.amount.expense { color: var(--ink); }
+.amount.savings { color: var(--savings); }
+.category-tag {
+  padding: 3px 9px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--line-soft);
+  color: #4A505A;
+  white-space: nowrap;
+}
+.empty-state { text-align: center; padding: 48px 20px; color: var(--muted); }
+.empty-state p { margin-top: 8px; font-size: 14px; }
+
+/* ===== 식비 분석 ===== */
+.food-analysis { margin-bottom: 20px; }
+.food-stats { display: flex; flex-direction: column; gap: 20px; }
+.food-bar-wrapper { display: flex; flex-direction: column; gap: 10px; }
+.food-bar {
+  display: flex;
+  gap: 3px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--line-soft);
+  overflow: hidden;
+  padding: 3px;
+}
+.food-bar-segment {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.5s ease;
+  min-width: 0;
+}
+.food-bar-segment.grocery { background: #2FA875; }
+.food-bar-segment.eating-out { background: #E7686D; }
+.food-bar-segment.baby-food { background: #F2A93B; }
+.food-bar-segment.snack { background: #9B6BF3; }
+.food-bar-labels {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.food-bar-labels strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.food-detail-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.food-detail-card {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 15px 16px;
+  border-radius: 14px;
+  background: #F8F9FB;
+  border: 1px solid var(--line-soft);
+  min-width: 0;
+}
+.food-detail-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  flex-shrink: 0;
+}
+.food-detail-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.food-detail-label { font-size: 12px; color: var(--muted); }
+.food-detail-value { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.food-detail-sub { font-size: 11.5px; color: var(--faint); }
+
+/* ===== AI 조언 카드 ===== */
+.advice-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: var(--shadow-xs);
+  margin-bottom: 20px;
+}
+.advice-header { display: flex; align-items: center; gap: 11px; margin-bottom: 16px; }
+.advice-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #3E63DD, #8B5CF6);
+  color: #fff;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(62,99,221,0.25);
+}
+.advice-header h3 { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); flex: 1; }
+.advice-date { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.advice-body { display: flex; flex-direction: column; gap: 10px; }
+.advice-item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 13px 15px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--text);
+}
+.advice-item .advice-emoji { font-size: 17px; flex-shrink: 0; margin-top: 1px; }
+.advice-item.positive { background: rgba(47,168,117,0.06); border-color: rgba(47,168,117,0.14); }
+.advice-item.warning { background: rgba(232,147,12,0.07); border-color: rgba(232,147,12,0.16); }
+.advice-item.tip { background: rgba(62,99,221,0.05); border-color: rgba(62,99,221,0.13); }
+
+/* ===== Footer ===== */
+footer {
+  text-align: center;
+  padding: 26px 20px;
+  color: var(--faint);
+  font-size: 12px;
+  border-top: 1px solid var(--line);
+  margin-top: 28px;
+}
+footer span { color: var(--accent); font-weight: 600; }
+
+/* ===== iPad (768px - 1024px) ===== */
+@media (max-width: 1024px) {
+  .container { padding: 22px 18px; }
+  .charts-grid { gap: 12px; }
+  .stats-grid { grid-template-columns: repeat(3, 1fr); }
+  .chart-card { padding: 20px; }
+  .hero { gap: 20px; }
+}
+
+/* ===== iPad Mini / Small Tablet ===== */
+@media (max-width: 768px) {
+  .charts-grid { grid-template-columns: 1fr; }
+  header h1 { font-size: 22px; }
+  .hero { grid-template-columns: 1fr; gap: 20px; padding: 24px; }
+  .hero-main .card-value { font-size: 34px; }
+}
+
+/* ===== iPhone ===== */
+@media (max-width: 480px) {
+  .container { padding: 16px 12px; }
+  header { align-items: flex-start; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+  header h1 { font-size: 21px; }
+  .month-nav { width: 100%; justify-content: space-between; padding: 6px 8px; }
+  .month-nav button { min-width: 40px; min-height: 40px; }
+
+  .hero { padding: 22px 20px; border-radius: 20px; margin-bottom: 14px; }
+  .hero-main .card-value { font-size: 31px; }
+  .hero-stats { grid-template-columns: 1fr; gap: 8px; }
+  .hero-stat { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; }
+  .hero-stat-label { margin-bottom: 0; }
+  .hero-stat-main { flex-direction: row; align-items: center; gap: 8px; }
+  .hero-stat .card-value { font-size: 15.5px; }
+  .hero .card-change { font-size: 10.5px; padding: 2px 7px; }
+
+  .charts-grid { gap: 12px; margin-bottom: 14px; }
+  .chart-card { padding: 18px 16px; border-radius: 16px; }
+  .chart-card h3 { font-size: 14px; margin-bottom: 14px; }
+  .chart-container.doughnut { max-width: 250px; }
+
+  .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 9px; margin-bottom: 14px; }
+  .stat-card { padding: 14px 15px; border-radius: 14px; }
+  .stat-card .stat-value { font-size: 18px; }
+
+  .food-analysis { margin-bottom: 14px; }
+  .food-detail-cards { grid-template-columns: 1fr; gap: 9px; }
+  .food-detail-card { padding: 12px 14px; }
+  .food-detail-value { font-size: 16px; }
+  .food-bar { height: 26px; }
+  .food-bar-labels { font-size: 12px; }
+
+  .advice-card { padding: 18px 16px; border-radius: 16px; margin-bottom: 14px; }
+  .advice-item { font-size: 13px; padding: 12px 13px; }
+
+  .table-card { padding: 18px 14px; border-radius: 16px; }
+  .filter-btn { padding: 7px 11px; font-size: 12.5px; }
+  .search-box { flex: 1; }
+  .search-box input { width: 100%; min-width: 90px; }
+  .table-header > div { width: 100%; }
+  th, td { padding: 11px 8px; }
+  th:nth-child(2), td:nth-child(2) { display: none; }
+  td { font-size: 13px; }
+  .category-tag { font-size: 11px; padding: 2px 7px; }
+
+  footer { padding: 18px; font-size: 11px; margin-top: 18px; }
+  .daily-detail-list { max-height: 250px; }
+  .daily-detail-desc { font-size: 12px; }
+  .daily-detail-amt { font-size: 12px; }
+  .daily-detail-cat { font-size: 10px; }
+}
+
+/* ===== iPhone SE / Very small ===== */
+@media (max-width: 375px) {
+  .container { padding: 12px 10px; }
+  .hero-main .card-value { font-size: 28px; }
+  .stats-grid { gap: 8px; }
+  .stat-card .stat-value { font-size: 16.5px; }
+  .chart-container.doughnut { max-width: 210px; }
+}
+
+/* 고정지출 · 변동지출 */
+.fv-bar {
+  display: flex; height: 14px; border-radius: 7px; overflow: hidden;
+  background: var(--line-soft); margin: 14px 0 16px;
+}
+.fv-seg { height: 100%; transition: width .4s ease; }
+.fv-seg.fixed { background: var(--balance); }
+.fv-seg.variable { background: var(--expense); opacity: .75; }
+.fv-summary { display: flex; gap: 12px; margin-bottom: 16px; }
+.fv-box {
+  flex: 1; padding: 12px 14px; border-radius: 12px;
+  background: var(--line-soft);
+}
+.fv-box.fixed { background: var(--balance-bg); }
+.fv-box.variable { background: var(--expense-bg); }
+.fv-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.fv-value { font-size: 18px; font-weight: 700; color: var(--ink); letter-spacing: -0.3px; }
+.fv-sub { font-size: 11.5px; color: var(--faint); margin-top: 3px; }
+.fv-breakdown { border-top: 1px solid var(--line-soft); padding-top: 4px; }
+.fv-row {
+  display: flex; align-items: baseline; gap: 10px;
+  padding: 8px 2px; border-bottom: 1px solid var(--line-soft); font-size: 13px;
+}
+.fv-row:last-child { border-bottom: none; }
+.fv-row-name { font-weight: 600; color: var(--text); white-space: nowrap; min-width: 52px; }
+.fv-row-items {
+  flex: 1; color: var(--faint); font-size: 12px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.fv-row-amt { font-weight: 600; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fv-empty { color: var(--faint); font-size: 13px; padding: 8px 2px; }
+@media (max-width: 480px) {
+  .fv-summary { flex-direction: row; }
+  .fv-value { font-size: 16px; }
+  .fv-row-items { display: none; }
+}
+
+/* ===== Brand mark & Tab bar ===== */
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-mark {
+  width: 42px; height: 42px; border-radius: 13px; flex-shrink: 0;
+  background: linear-gradient(135deg, #3E63DD 0%, #6E56CF 100%);
+  color: #fff; font-size: 20px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 12px rgba(62,99,221,0.35);
+}
+.icon-btn {
+  width: 42px; height: 42px; border-radius: 13px; border: 1px solid var(--line);
+  background: var(--card); cursor: pointer; font-size: 16px;
+  box-shadow: var(--shadow-xs); transition: background .15s;
+  display: flex; align-items: center; justify-content: center;
+}
+.icon-btn:hover { background: var(--line-soft); }
+.tab-bar {
+  position: sticky; top: 10px; z-index: 50;
+  display: flex; gap: 4px; width: fit-content;
+  margin: 0 auto 22px;
+  background: rgba(255,255,255,0.78);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border: 1px solid var(--line);
+  border-radius: 999px; padding: 4px;
+  box-shadow: var(--shadow-sm);
+}
+.tab-btn {
+  border: none; background: transparent; cursor: pointer;
+  padding: 8px 18px; border-radius: 999px;
+  font-size: 13.5px; font-weight: 600; color: var(--muted);
+  display: flex; align-items: center; gap: 6px;
+  transition: color .15s, background .15s, box-shadow .15s;
+  white-space: nowrap;
+}
+.tab-btn:hover { color: var(--ink); }
+.tab-btn.active {
+  background: linear-gradient(135deg, #3E63DD 0%, #6E56CF 100%);
+  color: #fff; box-shadow: 0 2px 8px rgba(62,99,221,0.35);
+}
+.view { animation: viewIn .25s ease-out; }
+.view[hidden] { display: none; }
+@keyframes viewIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== Section title tick & card hover ===== */
+.chart-card h3::before, .table-header h3::before {
+  content: ''; display: inline-block; width: 4px; height: 13px;
+  border-radius: 2px; margin-right: 8px;
+  background: linear-gradient(180deg, #3E63DD, #6E56CF);
+}
+.chart-card, .stat-card { transition: box-shadow .2s, transform .2s; }
+.chart-card:hover, .stat-card:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
+tbody tr { transition: background .12s; }
+tbody tr:hover td { background: var(--line-soft); }
+
+/* ===== Lock screen & Token modal ===== */
+.lock-screen { text-align: center; padding: 90px 20px 110px; }
+.lock-icon { font-size: 46px; margin-bottom: 14px; }
+.lock-screen h2 { font-size: 20px; font-weight: 800; color: var(--ink); margin-bottom: 8px; }
+.lock-screen p { color: var(--muted); font-size: 14px; margin-bottom: 22px; }
+.lock-btn {
+  background: linear-gradient(135deg, #3E63DD, #6E56CF); color: #fff;
+  border: none; border-radius: 12px; padding: 12px 22px;
+  font-weight: 700; font-size: 14px; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(62,99,221,.35);
+}
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(16,24,40,.45);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 200; padding: 20px;
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+}
+.modal-backdrop[hidden] { display: none; }
+.modal {
+  background: var(--card); border-radius: 20px; max-width: 440px; width: 100%;
+  padding: 24px; box-shadow: var(--shadow-md);
+}
+.modal-head { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 16px; color: var(--ink); margin-bottom: 12px; }
+.modal-x { border: none; background: none; font-size: 22px; color: var(--faint); cursor: pointer; line-height: 1; }
+.modal-desc { font-size: 13px; color: var(--muted); margin-bottom: 12px; line-height: 1.55; }
+.modal-link { display: inline-block; font-size: 12.5px; color: var(--accent); margin-bottom: 14px; text-decoration: underline; }
+.modal input { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; font-size: 14px; margin-bottom: 12px; background: var(--bg); }
+.modal-btns { display: flex; gap: 8px; }
+.modal-save { flex: 1; background: var(--accent); color: #fff; border: none; border-radius: 10px; padding: 11px; font-weight: 700; cursor: pointer; font-size: 14px; }
+.modal-del { background: var(--expense-bg); color: var(--expense); border: none; border-radius: 10px; padding: 11px 16px; font-weight: 600; cursor: pointer; font-size: 14px; }
+.modal-status { font-size: 12.5px; color: var(--income); margin-top: 10px; min-height: 16px; }
+
+@media (max-width: 640px) {
+  .brand-mark { width: 36px; height: 36px; border-radius: 11px; font-size: 17px; }
+  .icon-btn { width: 36px; height: 36px; border-radius: 11px; }
+  .tab-bar { width: 100%; top: 6px; }
+  .tab-btn { flex: 1; justify-content: center; padding: 8px 10px; }
+}
+
+/* Safe area for notched iPhones */
+@supports (padding: env(safe-area-inset-bottom)) {
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  .container { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="brand">
+      <div class="brand-mark">&#8361;</div>
+      <div>
+        <div class="overline">Personal Finance</div>
+        <h1>가계부</h1>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <div class="month-nav">
+        <button onclick="changeMonth(-1)" aria-label="이전 달">&#8249;</button>
+        <span id="currentMonth"></span>
+        <button onclick="changeMonth(1)" aria-label="다음 달">&#8250;</button>
+      </div>
+      <button class="icon-btn" onclick="openTokenModal()" aria-label="GitHub 토큰 설정" title="GitHub 토큰 설정">&#128273;</button>
+    </div>
+  </header>
+
+  <div id="appContent" hidden>
+  <nav class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('dashboard', this)">&#128202; 대시보드</button>
+    <button class="tab-btn" onclick="switchTab('analysis', this)">&#128269; 분석</button>
+    <button class="tab-btn" onclick="switchTab('tx', this)">&#129534; 내역</button>
+  </nav>
+
+  <div class="view" id="view-dashboard">
+  <!-- Hero: 이번 달 요약 -->
+  <section class="hero">
+    <div class="hero-main">
+      <div class="hero-label">이번 달 잔액</div>
+      <div class="card-value balance" id="totalBalance">₩0</div>
+      <div class="card-change" id="balanceChange"></div>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="hero-stat-label"><span class="dot" style="background:#2FA875"></span>수입</div>
+        <div class="hero-stat-main">
+          <div class="card-value income" id="totalIncome">₩0</div>
+          <div class="card-change" id="incomeChange"></div>
+        </div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-label"><span class="dot" style="background:#E5484D"></span>지출</div>
+        <div class="hero-stat-main">
+          <div class="card-value expense" id="totalExpense">₩0</div>
+          <div class="card-change" id="expenseChange"></div>
+        </div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-label"><span class="dot" style="background:#E8930C"></span>저축</div>
+        <div class="hero-stat-main">
+          <div class="card-value savings" id="totalSavings">₩0</div>
+          <div class="card-change" id="savingsChange"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Charts -->
+  <div class="charts-grid">
+    <div class="chart-card">
+      <h3>지출 카테고리별 비율</h3>
+      <div class="chart-container doughnut"><canvas id="expenseDoughnut"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>수입 카테고리별 비율</h3>
+      <div class="chart-container doughnut"><canvas id="incomeDoughnut"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>월별 수입/지출 추이</h3>
+      <div class="chart-container"><canvas id="monthlyTrend"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>일별 누적 잔액</h3>
+      <div class="chart-container"><canvas id="dailyBalance"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Statistics -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">저축률</div>
+      <div class="stat-value" id="savingsRate">0%</div>
+      <div class="stat-sub">수입 대비 잔액</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">일평균 지출</div>
+      <div class="stat-value" id="dailyAvg">₩0</div>
+      <div class="stat-sub" id="dailyAvgSub"></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">최대 지출 카테고리</div>
+      <div class="stat-value" id="topCategory">-</div>
+      <div class="stat-sub" id="topCategorySub"></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">고정비 비율</div>
+      <div class="stat-value" id="fixedRatio">0%</div>
+      <div class="stat-sub">주거+통신+구독</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">식비 비율</div>
+      <div class="stat-value" id="foodRatio">0%</div>
+      <div class="stat-sub" id="foodRatioSub"></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">거래 건수</div>
+      <div class="stat-value" id="txCount">0</div>
+      <div class="stat-sub" id="txCountSub"></div>
+    </div>
+  </div>
+
+  </div><!-- /view-dashboard -->
+
+  <div class="view" id="view-analysis" hidden>
+  <!-- 고정지출 · 변동지출 -->
+  <div class="chart-card" style="margin-bottom:20px;">
+    <h3>고정지출 · 변동지출</h3>
+    <div class="fv-bar">
+      <div class="fv-seg fixed" id="fvFixedBar" style="width:0%"></div>
+      <div class="fv-seg variable" id="fvVarBar" style="width:0%"></div>
+    </div>
+    <div class="fv-summary">
+      <div class="fv-box fixed">
+        <div class="fv-label">📌 고정지출</div>
+        <div class="fv-value" id="fvFixedTotal">₩0</div>
+        <div class="fv-sub" id="fvFixedSub"></div>
+      </div>
+      <div class="fv-box variable">
+        <div class="fv-label">🌊 변동지출</div>
+        <div class="fv-value" id="fvVarTotal">₩0</div>
+        <div class="fv-sub" id="fvVarSub"></div>
+      </div>
+    </div>
+    <div class="fv-breakdown" id="fvBreakdown"></div>
+  </div>
+
+  <!-- 일간 지출 추이 -->
+  <div class="chart-card" style="margin-bottom:20px;">
+    <h3>일간 지출 추이</h3>
+    <div class="chart-container"><canvas id="dailyExpenseChart"></canvas></div>
+    <div id="dailyExpenseDetail" class="daily-detail" style="display:none;"></div>
+  </div>
+
+  <!-- 식비 분석 -->
+  <div class="food-analysis">
+    <div class="chart-card" style="flex:1;">
+      <h3>식비 분석</h3>
+      <div class="food-stats">
+        <div class="food-bar-wrapper">
+          <div class="food-bar">
+            <div class="food-bar-segment grocery" id="groceryBar" style="width:0%"></div>
+            <div class="food-bar-segment eating-out" id="eatingOutBar" style="width:0%"></div>
+            <div class="food-bar-segment baby-food" id="babyFoodBar" style="width:0%"></div>
+            <div class="food-bar-segment snack" id="snackBar" style="width:0%"></div>
+          </div>
+          <div class="food-bar-labels">
+            <span class="food-label grocery-label">🥬 식재료 <strong id="groceryPct">0%</strong></span>
+            <span class="food-label eatingout-label">🍽 외식 <strong id="eatingOutPct">0%</strong></span>
+            <span class="food-label babyfood-label">🍼 아기 <strong id="babyFoodPct">0%</strong></span>
+            <span class="food-label snack-label">🍪 간식 <strong id="snackPct">0%</strong></span>
+          </div>
+        </div>
+        <div class="food-detail-cards">
+          <div class="food-detail-card">
+            <div class="food-detail-icon" style="background:rgba(47,168,117,0.10);">🥬</div>
+            <div class="food-detail-info">
+              <div class="food-detail-label">식재료 / 장보기</div>
+              <div class="food-detail-value" id="groceryTotal">₩0</div>
+              <div class="food-detail-sub" id="groceryCount">0건</div>
+            </div>
+          </div>
+          <div class="food-detail-card">
+            <div class="food-detail-icon" style="background:rgba(231,104,109,0.10);">🍽</div>
+            <div class="food-detail-info">
+              <div class="food-detail-label">외식 / 배달</div>
+              <div class="food-detail-value" id="eatingOutTotal">₩0</div>
+              <div class="food-detail-sub" id="eatingOutCount">0건</div>
+            </div>
+          </div>
+          <div class="food-detail-card">
+            <div class="food-detail-icon" style="background:rgba(242,169,59,0.12);">🍼</div>
+            <div class="food-detail-info">
+              <div class="food-detail-label">아기 식비</div>
+              <div class="food-detail-value" id="babyFoodTotal">₩0</div>
+              <div class="food-detail-sub" id="babyFoodCount">0건</div>
+            </div>
+          </div>
+          <div class="food-detail-card">
+            <div class="food-detail-icon" style="background:rgba(155,107,243,0.10);">🍪</div>
+            <div class="food-detail-info">
+              <div class="food-detail-label">간식 / 베이커리</div>
+              <div class="food-detail-value" id="snackTotal">₩0</div>
+              <div class="food-detail-sub" id="snackCount">0건</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI 소비 조언 -->
+  <div class="advice-card" id="adviceCard">
+    <div class="advice-header">
+      <span class="advice-icon">✦</span>
+      <h3>Claude 소비 조언</h3>
+      <span class="advice-date" id="adviceDate"></span>
+    </div>
+    <div class="advice-body" id="adviceBody"></div>
+  </div>
+
+  </div><!-- /view-analysis -->
+
+  <div class="view" id="view-tx" hidden>
+  <!-- Transactions Table -->
+  <div class="table-card">
+    <div class="table-header">
+      <h3>거래 내역</h3>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <div class="search-box">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="text" id="searchInput" placeholder="내용, 카테고리 검색…" oninput="onSearch(this.value)">
+        </div>
+        <div class="filter-btns">
+          <button class="filter-btn active" onclick="setFilter('all', this)">전체</button>
+          <button class="filter-btn" onclick="setFilter('income', this)">수입</button>
+          <button class="filter-btn" onclick="setFilter('expense', this)">지출</button>
+          <button class="filter-btn" onclick="setFilter('savings', this)">저축</button>
+        </div>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr><th>날짜</th><th>분류</th><th>카테고리</th><th>내용</th><th style="text-align:right">금액</th></tr>
+      </thead>
+      <tbody id="txBody"></tbody>
+    </table>
+    <div class="empty-state" id="emptyState" style="display:none;">
+      <p style="font-size:24px;">📋</p>
+      <p>아직 거래 내역이 없습니다</p>
+      <p>스크린샷이나 텍스트로 수입/지출을 공유해주세요!</p>
+    </div>
+  </div>
+
+  </div><!-- /view-tx -->
+  </div><!-- /appContent -->
+
+  <!-- 잠금 화면: 토큰 없거나 로딩 실패 시 -->
+  <div id="lockScreen" class="lock-screen">
+    <div class="lock-icon">&#128274;</div>
+    <h2>비공개 가계부</h2>
+    <p id="lockMsg">GitHub 토큰을 등록하면 가계부가 표시됩니다.</p>
+    <button class="lock-btn" onclick="openTokenModal()">&#128273; 토큰 설정</button>
+  </div>
+
+  <!-- 토큰 설정 모달 -->
+  <div id="tokenModal" class="modal-backdrop" hidden onclick="if(event.target===this)closeTokenModal()">
+    <div class="modal">
+      <div class="modal-head">
+        <span>&#128273; GitHub 토큰 설정</span>
+        <button class="modal-x" onclick="closeTokenModal()" aria-label="닫기">&times;</button>
+      </div>
+      <p class="modal-desc">비공개 데이터 저장소(finance-data)를 읽기 위한 Personal Access Token입니다.<br>토큰은 <b>이 기기의 브라우저(localStorage)에만</b> 저장되며 외부로 전송되지 않습니다.</p>
+      <a class="modal-link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">&rarr; GitHub에서 Fine-grained PAT 발급 (Repository: finance-data &middot; Contents: Read-only)</a>
+      <input type="password" id="tokenInput" placeholder="github_pat_..." autocomplete="off">
+      <div class="modal-btns">
+        <button class="modal-save" onclick="saveToken()">저장</button>
+        <button class="modal-del" onclick="deleteToken()">삭제</button>
+      </div>
+      <div class="modal-status" id="tokenStatus"></div>
+    </div>
+  </div>
+
+  <footer>
+    Powered by <span>Claude</span> &middot; 마지막 업데이트: <span id="lastUpdate"></span>
+  </footer>
+</div>
+<script>
+// ===== CORE ENGINE =====
+const COLORS = ['#5B7CFA','#9B6BF3','#35B57C','#F2A93B','#E7686D','#45BBD1','#F0834F','#C86BD6','#8FBE4F','#4C9EEB','#E3C63B','#EC6FA1'];
+const FIXED_CATEGORIES = ['주거비','통신비','구독서비스','보험료'];
+// 기타지출 안에 섞여 있는 고정성 항목(세금·대출·적금·정기이체 등)을 설명으로 식별
+const FIXED_KEYWORDS = /대출|재산세|지방세|자동차세|주민세|종부세|세금|적금|자동이체|수수료|연회비|관리비|보험/;
+
+function isFixedExpense(d) {
+  if (d.type !== 'expense') return false;
+  if (FIXED_CATEGORIES.includes(d.category)) return true;
+  if (d.category === '기타지출' && FIXED_KEYWORDS.test(d.description)) return true;
+  return false;
+}
+
+function fixedGroupOf(d) {
+  if (d.category === '구독서비스') return '구독';
+  if (d.category === '보험료') return '보험';
+  if (d.category === '통신비') return '통신';
+  if (d.category === '주거비') return '주거';
+  if (/보험/.test(d.description)) return '보험';
+  if (/대출/.test(d.description)) return '대출';
+  if (/재산세|지방세|자동차세|주민세|종부세|세금/.test(d.description)) return '세금';
+  if (/적금/.test(d.description)) return '적금';
+  return '기타 고정';
+}
+
+/*
+  ===== 카테고리 분류 기준 (Claude 참고용) =====
+  [수입]
+    급여        - 월급, 연봉, 알바비
+    부수입       - 프리랜서, 부업, 용역
+    투자수익      - 주식/코인 매도차익, 배당금, 이자
+    용돈         - 가족/지인에게 받은 돈
+    환급/캐시백   - 카드 캐시백, 세금환급, 포인트 현금화
+    기타수입      - 위에 해당 없는 수입
+
+  [지출]
+    식비         - sub 필드로 "식재료"(마트,쿠팡,장보기) / "외식"(식당,배달,편의점 도시락) 구분 필수
+    카페/음료     - 카페, 음료, 디저트
+    교통비        - 대중교통, 주유, 주차, 택시, 항공/KTX
+    주거비        - 월세, 관리비, 공과금(전기/가스/수도)
+    통신비        - 휴대폰, 인터넷, SMS/MMS 요금
+    구독서비스    - 넷플릭스, 유튜브, 앱 정기결제
+    쇼핑         - 의류, 패션잡화, 액세서리
+    전자제품      - 가전, 스마트기기, 컴퓨터 주변기기
+    생활용품      - 청소용품, 주방용품, 생활잡화
+    육아용품      - 분유, 기저귀, 유아의류, 장난감
+    의료/건강     - 병원, 약국, 건강기능식품, 헬스
+    문화/여가     - 영화, 공연, 게임, 취미
+    교육         - 학원, 교재, 온라인강의
+    반려동물      - 사료, 간식, 동물병원, 용품
+    경조사        - 축의금, 부의금, 선물
+    외식/술자리   - 회식, 모임 식사 (식비와 별도로 큰 금액)
+    기타지출      - 위에 해당 없는 지출
+*/
+
+let data = [];
+let adviceObj = null;
+let currentDate = new Date();
+let currentFilter = 'all';
+let currentSearch = '';
+let charts = {};
+
+function getMonthData(year, month) {
+  return data.filter(d => {
+    const dt = new Date(d.date);
+    return dt.getFullYear() === year && dt.getMonth() === month;
+  });
+}
+
+function getAllMonths() {
+  const months = new Set();
+  data.forEach(d => {
+    const dt = new Date(d.date);
+    months.add(`${dt.getFullYear()}-${String(dt.getMonth()).padStart(2,'0')}`);
+  });
+  return [...months].sort();
+}
+
+function fmt(n) {
+  if (n < 0) return '-₩' + Math.abs(n).toLocaleString('ko-KR');
+  return '₩' + n.toLocaleString('ko-KR');
+}
+
+function changeMonth(delta) {
+  currentDate.setMonth(currentDate.getMonth() + delta);
+  render();
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTable();
+}
+
+function onSearch(val) {
+  currentSearch = val.trim().toLowerCase();
+  renderTable();
+}
+
+function highlight(text, query) {
+  if (!query) return text;
+  const idx = text.toLowerCase().indexOf(query);
+  if (idx === -1) return text;
+  return text.slice(0, idx) + '<mark class="search-highlight">' + text.slice(idx, idx + query.length) + '</mark>' + highlight(text.slice(idx + query.length), query);
+}
+
+function calcChange(current, previous) {
+  if (previous === 0) return { text: '첫 달', cls: 'up' };
+  const pct = ((current - previous) / previous * 100).toFixed(1);
+  const sign = pct >= 0 ? '+' : '';
+  return { text: `전월 대비 ${sign}${pct}%`, cls: pct >= 0 ? 'up' : 'down' };
+}
+
+function groupByCategory(items) {
+  const map = {};
+  items.forEach(d => { map[d.category] = (map[d.category] || 0) + d.amount; });
+  return Object.entries(map).sort((a,b) => b[1] - a[1]);
+}
+
+// ===== RENDER =====
+function render() {
+  const y = currentDate.getFullYear();
+  const m = currentDate.getMonth();
+  const monthStr = `${y}년 ${m + 1}월`;
+  document.getElementById('currentMonth').textContent = monthStr;
+
+  const md = getMonthData(y, m);
+  const prevMd = getMonthData(m === 0 ? y-1 : y, m === 0 ? 11 : m-1);
+
+  const income = md.filter(d=>d.type==='income').reduce((s,d)=>s+d.amount,0);
+  const expense = md.filter(d=>d.type==='expense').reduce((s,d)=>s+d.amount,0);
+  const savings = md.filter(d=>d.type==='savings').reduce((s,d)=>s+d.amount,0);
+  const balance = income - expense - savings;
+  const prevIncome = prevMd.filter(d=>d.type==='income').reduce((s,d)=>s+d.amount,0);
+  const prevExpense = prevMd.filter(d=>d.type==='expense').reduce((s,d)=>s+d.amount,0);
+  const prevSavings = prevMd.filter(d=>d.type==='savings').reduce((s,d)=>s+d.amount,0);
+
+  document.getElementById('totalIncome').textContent = fmt(income);
+  document.getElementById('totalExpense').textContent = fmt(expense);
+  document.getElementById('totalSavings').textContent = fmt(savings);
+  document.getElementById('totalBalance').textContent = fmt(balance);
+  const balEl = document.getElementById('totalBalance');
+  balEl.className = balance >= 0 ? 'card-value balance' : 'card-value expense';
+
+  const ic = calcChange(income, prevIncome);
+  const ec = calcChange(expense, prevExpense);
+  const sc = calcChange(savings, prevSavings);
+  const bc = calcChange(balance, prevIncome - prevExpense - prevSavings);
+  document.getElementById('incomeChange').textContent = ic.text;
+  document.getElementById('incomeChange').className = 'card-change ' + ic.cls;
+  document.getElementById('expenseChange').textContent = ec.text;
+  document.getElementById('expenseChange').className = 'card-change ' + (expense > prevExpense ? 'down' : 'up');
+  document.getElementById('savingsChange').textContent = sc.text;
+  document.getElementById('savingsChange').className = 'card-change ' + sc.cls;
+  document.getElementById('balanceChange').textContent = bc.text;
+  document.getElementById('balanceChange').className = 'card-change ' + bc.cls;
+
+  // Stats
+  const savingsRate = income > 0 ? ((savings / income) * 100).toFixed(1) : 0;
+  document.getElementById('savingsRate').textContent = savingsRate + '%';
+
+  const daysInMonth = new Date(y, m+1, 0).getDate();
+  const today = new Date();
+  const elapsedDays = (y === today.getFullYear() && m === today.getMonth()) ? today.getDate() : daysInMonth;
+  const dailyAvg = elapsedDays > 0 ? Math.round(expense / elapsedDays) : 0;
+  document.getElementById('dailyAvg').textContent = fmt(dailyAvg);
+  document.getElementById('dailyAvgSub').textContent = `${elapsedDays}일 기준`;
+
+  const expenseByCategory = groupByCategory(md.filter(d=>d.type==='expense'));
+  if (expenseByCategory.length > 0) {
+    document.getElementById('topCategory').textContent = expenseByCategory[0][0];
+    document.getElementById('topCategorySub').textContent = fmt(expenseByCategory[0][1]);
+  } else {
+    document.getElementById('topCategory').textContent = '-';
+    document.getElementById('topCategorySub').textContent = '';
+  }
+
+  const fixedExpense = md.filter(isFixedExpense).reduce((s,d)=>s+d.amount,0);
+  const fixedRatio = expense > 0 ? ((fixedExpense / expense) * 100).toFixed(1) : 0;
+  document.getElementById('fixedRatio').textContent = fixedRatio + '%';
+
+  const foodExpense = md.filter(d=>d.type==='expense' && d.category==='식비').reduce((s,d)=>s+d.amount,0);
+  const foodRatio = expense > 0 ? ((foodExpense / expense) * 100).toFixed(1) : 0;
+  document.getElementById('foodRatio').textContent = foodRatio + '%';
+  document.getElementById('foodRatioSub').textContent = foodExpense > 0 ? fmt(foodExpense) : '식비 없음';
+
+  document.getElementById('txCount').textContent = md.length;
+  const incCnt = md.filter(d=>d.type==='income').length;
+  const expCnt = md.filter(d=>d.type==='expense').length;
+  const savCnt = md.filter(d=>d.type==='savings').length;
+  document.getElementById('txCountSub').textContent = `수입 ${incCnt}건 / 지출 ${expCnt}건` + (savCnt > 0 ? ` / 저축 ${savCnt}건` : '');
+
+  renderCharts(y, m, md);
+  renderFixedVar(md, prevMd);
+  renderFoodAnalysis(md);
+  renderTable();
+
+  document.getElementById('lastUpdate').textContent = new Date().toLocaleDateString('ko-KR');
+}
+
+function renderTable() {
+  const y = currentDate.getFullYear();
+  const m = currentDate.getMonth();
+  let md = getMonthData(y, m);
+  if (currentFilter !== 'all') md = md.filter(d => d.type === currentFilter);
+  if (currentSearch) {
+    md = md.filter(d =>
+      d.description.toLowerCase().includes(currentSearch) ||
+      d.category.toLowerCase().includes(currentSearch) ||
+      d.date.includes(currentSearch)
+    );
+  }
+  md = md.map((d, i) => ({...d, _idx: i}));
+  md.sort((a,b) => new Date(b.date) - new Date(a.date) || b._idx - a._idx);
+
+  const tbody = document.getElementById('txBody');
+  const empty = document.getElementById('emptyState');
+
+  if (md.length === 0) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  tbody.innerHTML = md.map(d => `
+    <tr>
+      <td>${d.date.slice(5).replace('-','/')}</td>
+      <td><span class="badge ${d.type}">${d.type === 'income' ? '수입' : d.type === 'savings' ? '저축' : '지출'}</span></td>
+      <td><span class="category-tag">${highlight(d.category, currentSearch)}</span></td>
+      <td>${highlight(d.description, currentSearch)}</td>
+      <td style="text-align:right" class="amount ${d.type}">${d.type === 'income' ? '+' : '-'}${fmt(d.amount)}</td>
+    </tr>
+  `).join('');
+}
+
+function renderCharts(y, m, md) {
+  // Destroy previous
+  Object.values(charts).forEach(c => c.destroy());
+  charts = {};
+  const _detailPanel = document.getElementById('dailyExpenseDetail');
+  if (_detailPanel) _detailPanel.style.display = 'none';
+
+  Chart.defaults.color = '#8A919C';
+  Chart.defaults.borderColor = 'rgba(25,29,36,0.06)';
+  Chart.defaults.font.family = "'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+  Chart.defaults.font.size = 11.5;
+  const TT = Chart.defaults.plugins.tooltip;
+  TT.backgroundColor = 'rgba(25,29,36,0.94)';
+  TT.padding = 12;
+  TT.cornerRadius = 10;
+  TT.titleFont = { weight: '700' };
+  TT.boxPadding = 4;
+  TT.caretSize = 5;
+
+  // 도넛 중앙 합계 텍스트 플러그인
+  const centerText = {
+    id: 'centerText',
+    afterDraw(chart) {
+      const opts = chart.options.plugins.centerText;
+      if (!opts || !opts.text) return;
+      const meta = chart.getDatasetMeta(0);
+      if (!meta.data.length) return;
+      const { x, y } = meta.data[0];
+      const ctx = chart.ctx;
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#99A0AB';
+      ctx.font = '600 11px ' + Chart.defaults.font.family;
+      ctx.fillText(opts.label, x, y - 13);
+      ctx.fillStyle = '#191D24';
+      ctx.font = '700 16px ' + Chart.defaults.font.family;
+      ctx.fillText(opts.text, x, y + 7);
+      ctx.restore();
+    }
+  };
+
+  // Expense Doughnut
+  const expCat = groupByCategory(md.filter(d=>d.type==='expense'));
+  if (expCat.length > 0) {
+    const expTotal = expCat.reduce((s,c)=>s+c[1],0);
+    charts.expDoughnut = new Chart(document.getElementById('expenseDoughnut'), {
+      type: 'doughnut',
+      data: {
+        labels: expCat.map(c=>c[0]),
+        datasets: [{ data: expCat.map(c=>c[1]), backgroundColor: COLORS.slice(0, expCat.length), borderWidth: 2, borderColor: '#ffffff', hoverOffset: 4 }]
+      },
+      options: {
+        cutout: '70%',
+        plugins: {
+          legend: { position: 'bottom', labels: { padding: 14, usePointStyle: true, pointStyle: 'circle', boxWidth: 8, boxHeight: 8, font: { size: 11 } } },
+          centerText: { label: '총 지출', text: fmt(expTotal) }
+        }
+      },
+      plugins: [centerText]
+    });
+  }
+
+  // Income Doughnut
+  const incCat = groupByCategory(md.filter(d=>d.type==='income'));
+  if (incCat.length > 0) {
+    const incTotal = incCat.reduce((s,c)=>s+c[1],0);
+    charts.incDoughnut = new Chart(document.getElementById('incomeDoughnut'), {
+      type: 'doughnut',
+      data: {
+        labels: incCat.map(c=>c[0]),
+        datasets: [{ data: incCat.map(c=>c[1]), backgroundColor: COLORS.slice(0, incCat.length), borderWidth: 2, borderColor: '#ffffff', hoverOffset: 4 }]
+      },
+      options: {
+        cutout: '70%',
+        plugins: {
+          legend: { position: 'bottom', labels: { padding: 14, usePointStyle: true, pointStyle: 'circle', boxWidth: 8, boxHeight: 8, font: { size: 11 } } },
+          centerText: { label: '총 수입', text: fmt(incTotal) }
+        }
+      },
+      plugins: [centerText]
+    });
+  }
+
+  // Monthly Trend (last 6 months)
+  const months = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(y, m - i, 1);
+    months.push({ year: d.getFullYear(), month: d.getMonth(), label: `${d.getMonth()+1}월` });
+  }
+  const trendIncome = months.map(mm => getMonthData(mm.year, mm.month).filter(d=>d.type==='income').reduce((s,d)=>s+d.amount,0));
+  const trendExpense = months.map(mm => getMonthData(mm.year, mm.month).filter(d=>d.type==='expense').reduce((s,d)=>s+d.amount,0));
+  const trendSavings = months.map(mm => getMonthData(mm.year, mm.month).filter(d=>d.type==='savings').reduce((s,d)=>s+d.amount,0));
+
+  charts.monthly = new Chart(document.getElementById('monthlyTrend'), {
+    type: 'bar',
+    data: {
+      labels: months.map(mm=>mm.label),
+      datasets: [
+        { label: '수입', data: trendIncome, backgroundColor: 'rgba(47,168,117,0.85)', borderRadius: 5, maxBarThickness: 22 },
+        { label: '지출', data: trendExpense, backgroundColor: 'rgba(231,104,109,0.85)', borderRadius: 5, maxBarThickness: 22 },
+        { label: '저축', data: trendSavings, backgroundColor: 'rgba(242,169,59,0.85)', borderRadius: 5, maxBarThickness: 22 }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'top', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, boxHeight: 8, padding: 16 } } },
+      scales: {
+        y: { ticks: { callback: v => (v/10000) + '만' }, grid: { color: 'rgba(25,29,36,0.05)' }, border: { display: false } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+
+  // Daily Expense Stacked Bar Chart (카테고리 구성 비중)
+  const dailyCategoryMap = {};
+  const dailyExpCategories = new Set();
+  md.filter(d=>d.type==='expense').forEach(d => {
+    const day = parseInt(d.date.slice(8));
+    if (!dailyCategoryMap[day]) dailyCategoryMap[day] = {};
+    dailyCategoryMap[day][d.category] = (dailyCategoryMap[day][d.category] || 0) + d.amount;
+    dailyExpCategories.add(d.category);
+  });
+  const daysWithExpense = Object.keys(dailyCategoryMap).map(Number).sort((a,b)=>a-b);
+  const deLabels = daysWithExpense.map(d => d + '일');
+  const deCategoryList = [...dailyExpCategories];
+  const deCategoryColorMap = {};
+  deCategoryList.forEach((cat, i) => { deCategoryColorMap[cat] = COLORS[i % COLORS.length]; });
+
+  const deDatasets = deCategoryList.map((cat, i) => ({
+    label: cat,
+    data: daysWithExpense.map(day => dailyCategoryMap[day][cat] || 0),
+    backgroundColor: COLORS[i % COLORS.length],
+    borderRadius: 0
+  }));
+
+  charts.dailyExpense = new Chart(document.getElementById('dailyExpenseChart'), {
+    type: 'bar',
+    data: { labels: deLabels, datasets: deDatasets },
+    options: {
+      responsive: true,
+      scales: {
+        x: { stacked: true, grid: { display: false } },
+        y: { stacked: true, ticks: { callback: v => (v/10000) + '만' }, grid: { color: 'rgba(25,29,36,0.05)' }, border: { display: false } }
+      },
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, boxHeight: 8, font: { size: 11 }, padding: 10 }
+        },
+        tooltip: {
+          mode: 'index',
+          callbacks: {
+            title: ctx => ctx[0].label + ' 지출 내역',
+            label: ctx => ctx.parsed.y > 0 ? ctx.dataset.label + ': ₩' + ctx.parsed.y.toLocaleString('ko-KR') : null,
+            footer: ctx => {
+              const total = ctx.reduce((s,c) => s + c.parsed.y, 0);
+              return '합계: ₩' + total.toLocaleString('ko-KR');
+            }
+          }
+        }
+      },
+      onClick: (event, elements, chart) => {
+        const detailDiv = document.getElementById('dailyExpenseDetail');
+        if (!elements.length) { detailDiv.style.display = 'none'; return; }
+        const barIndex = elements[0].index;
+        const day = daysWithExpense[barIndex];
+        const dateStr = `${y}-${String(m+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+        const dayTxs = md.filter(d => d.type==='expense' && d.date===dateStr).sort((a,b)=>b.amount-a.amount);
+        const total = dayTxs.reduce((s,t) => s + t.amount, 0);
+        detailDiv.innerHTML = `
+          <div class="daily-detail-header">
+            <span class="daily-detail-date">${m+1}월 ${day}일 지출 내역</span>
+            <span class="daily-detail-total">-${fmt(total)}</span>
+            <button class="daily-detail-close" onclick="document.getElementById('dailyExpenseDetail').style.display='none'">&times;</button>
+          </div>
+          <div class="daily-detail-list">
+            ${dayTxs.map(t => `
+              <div class="daily-detail-item">
+                <span class="daily-detail-cat" style="background:${deCategoryColorMap[t.category]}20;color:${deCategoryColorMap[t.category]}">${t.category}${t.sub ? '/'+t.sub : ''}</span>
+                <span class="daily-detail-desc">${t.description}</span>
+                <span class="daily-detail-amt">-${fmt(t.amount)}</span>
+              </div>
+            `).join('')}
+          </div>`;
+        detailDiv.style.display = 'block';
+        detailDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+  });
+
+  // Daily Balance Line
+  const daysInMonth = new Date(y, m+1, 0).getDate();
+  const dailyLabels = [];
+  const dailyBalances = [];
+  let runningBalance = 0;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dayTx = data.filter(t => t.date === dateStr);
+    dayTx.forEach(t => { runningBalance += t.type === 'income' ? t.amount : -t.amount; });
+    dailyLabels.push(d + '일');
+    dailyBalances.push(runningBalance);
+  }
+
+  charts.daily = new Chart(document.getElementById('dailyBalance'), {
+    type: 'line',
+    data: {
+      labels: dailyLabels,
+      datasets: [{
+        label: '누적 잔액',
+        data: dailyBalances,
+        borderColor: '#3E63DD',
+        backgroundColor: 'rgba(62,99,221,0.07)',
+        borderWidth: 2.5,
+        fill: true,
+        tension: 0.35,
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        pointBackgroundColor: '#3E63DD'
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { ticks: { callback: v => (v/10000) + '만' }, grid: { color: 'rgba(25,29,36,0.05)' }, border: { display: false } },
+        x: { grid: { display: false }, ticks: { maxTicksLimit: 10 } }
+      }
+    }
+  });
+}
+
+// ===== FOOD ANALYSIS =====
+function renderFixedVar(md, prevMd) {
+  const exp = md.filter(d => d.type === 'expense');
+  const fixed = exp.filter(isFixedExpense);
+  const variable = exp.filter(d => !isFixedExpense(d));
+  const fixedTotal = fixed.reduce((s,d)=>s+d.amount,0);
+  const varTotal = variable.reduce((s,d)=>s+d.amount,0);
+  const total = fixedTotal + varTotal;
+  const fixedPct = total > 0 ? (fixedTotal/total*100) : 0;
+  const varPct = total > 0 ? (varTotal/total*100) : 0;
+
+  document.getElementById('fvFixedBar').style.width = fixedPct + '%';
+  document.getElementById('fvVarBar').style.width = varPct + '%';
+  document.getElementById('fvFixedTotal').textContent = fmt(fixedTotal);
+  document.getElementById('fvVarTotal').textContent = fmt(varTotal);
+
+  const prevFixed = prevMd.filter(isFixedExpense).reduce((s,d)=>s+d.amount,0);
+  const prevVar = prevMd.filter(d=>d.type==='expense' && !isFixedExpense(d)).reduce((s,d)=>s+d.amount,0);
+  const diffTxt = (cur, prev) => {
+    if (prev === 0) return '';
+    const diff = cur - prev;
+    if (diff === 0) return ' · 전월 동일';
+    return ` · 전월 대비 ${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff)).replace('₩','₩')}`;
+  };
+  document.getElementById('fvFixedSub').textContent =
+    `${fixed.length}건 · 지출의 ${fixedPct.toFixed(1)}%` + diffTxt(fixedTotal, prevFixed);
+  document.getElementById('fvVarSub').textContent =
+    `${variable.length}건 · 지출의 ${varPct.toFixed(1)}%` + diffTxt(varTotal, prevVar);
+
+  const box = document.getElementById('fvBreakdown');
+  if (fixed.length === 0) {
+    box.innerHTML = '<div class="fv-empty">이번 달 고정지출 내역이 없습니다</div>';
+    return;
+  }
+  const groups = {};
+  fixed.forEach(d => {
+    const g = fixedGroupOf(d);
+    if (!groups[g]) groups[g] = { total: 0, items: [] };
+    groups[g].total += d.amount;
+    groups[g].items.push(d.description);
+  });
+  const order = ['대출','세금','보험','통신','구독','주거','적금','기타 고정'];
+  box.innerHTML = Object.entries(groups)
+    .sort((a,b) => {
+      const oa = order.indexOf(a[0]), ob = order.indexOf(b[0]);
+      return (oa === -1 ? 99 : oa) - (ob === -1 ? 99 : ob) || b[1].total - a[1].total;
+    })
+    .map(([name, g]) => `
+      <div class="fv-row">
+        <span class="fv-row-name">${name}</span>
+        <span class="fv-row-items">${g.items.join(', ')}</span>
+        <span class="fv-row-amt">${fmt(g.total)}${g.items.length > 1 ? ` <span style="color:var(--faint);font-weight:400;font-size:11px">${g.items.length}건</span>` : ''}</span>
+      </div>
+    `).join('');
+}
+
+function renderFoodAnalysis(md) {
+  const foodItems = md.filter(d => d.type === 'expense' && d.category === '식비');
+  const grocery  = foodItems.filter(d => d.sub === '식재료');
+  const eatingOut = foodItems.filter(d => d.sub === '외식');
+  const babyFood  = foodItems.filter(d => d.sub === '아기식비');
+  const snack     = foodItems.filter(d => d.sub === '간식');
+
+  const groceryAmt   = grocery.reduce((s,d) => s + d.amount, 0);
+  const eatingOutAmt = eatingOut.reduce((s,d) => s + d.amount, 0);
+  const babyFoodAmt  = babyFood.reduce((s,d) => s + d.amount, 0);
+  const snackAmt     = snack.reduce((s,d) => s + d.amount, 0);
+  const total = groceryAmt + eatingOutAmt + babyFoodAmt + snackAmt;
+
+  const pct = v => total > 0 ? (v / total * 100).toFixed(0) + '%' : '0%';
+  const w   = v => total > 0 ? (v / total * 100) + '%' : '0%';
+
+  document.getElementById('groceryBar').style.width    = w(groceryAmt);
+  document.getElementById('eatingOutBar').style.width  = w(eatingOutAmt);
+  document.getElementById('babyFoodBar').style.width   = w(babyFoodAmt);
+  document.getElementById('snackBar').style.width      = w(snackAmt);
+  document.getElementById('groceryPct').textContent    = pct(groceryAmt);
+  document.getElementById('eatingOutPct').textContent  = pct(eatingOutAmt);
+  document.getElementById('babyFoodPct').textContent   = pct(babyFoodAmt);
+  document.getElementById('snackPct').textContent      = pct(snackAmt);
+  document.getElementById('groceryTotal').textContent  = fmt(groceryAmt);
+  document.getElementById('eatingOutTotal').textContent = fmt(eatingOutAmt);
+  document.getElementById('babyFoodTotal').textContent = fmt(babyFoodAmt);
+  document.getElementById('snackTotal').textContent    = fmt(snackAmt);
+  document.getElementById('groceryCount').textContent  = grocery.length + '건';
+  document.getElementById('eatingOutCount').textContent = eatingOut.length + '건';
+  document.getElementById('babyFoodCount').textContent = babyFood.length + '건';
+  document.getElementById('snackCount').textContent    = snack.length + '건';
+}
+
+// ===== ADVICE RENDER =====
+function renderAdvice() {
+  if (!adviceObj) return;
+  document.getElementById('adviceDate').textContent = adviceObj.date + ' 기준';
+  document.getElementById('adviceBody').innerHTML = adviceObj.items.map(item => {
+    const text = typeof item === 'string' ? item : item.text;
+    const emoji = (item && item.emoji) || '\uD83D\uDCA1';
+    const cls = (item && item.type) || '';
+    return `
+    <div class="advice-item ${cls}">
+      <span class="advice-emoji">${emoji}</span>
+      <span>${text}</span>
+    </div>`;
+  }).join('');
+}
+
+// ===== 비공개 데이터 로딩 (GitHub API + PAT) =====
+const DATA_REPO = 'whysosary-dot/finance-data';
+const TOKEN_KEY = 'ft_github_pat';
+const getToken = () => localStorage.getItem(TOKEN_KEY) || '';
+
+async function loadData() {
+  const res = await fetch('https://api.github.com/repos/' + DATA_REPO + '/contents/data.json?ref=main', {
+    headers: {
+      'Authorization': 'Bearer ' + getToken(),
+      'Accept': 'application/vnd.github.raw+json'
+    },
+    cache: 'no-store'
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}
+
+async function initApp() {
+  const lock = document.getElementById('lockScreen');
+  const app = document.getElementById('appContent');
+  if (!getToken()) {
+    document.getElementById('lockMsg').textContent = 'GitHub 토큰을 등록하면 가계부가 표시됩니다.';
+    lock.hidden = false; app.hidden = true;
+    return;
+  }
+  document.getElementById('lockMsg').textContent = '불러오는 중\u2026';
+  try {
+    const j = await loadData();
+    data = j.finance || [];
+    adviceObj = j.advice || null;
+    lock.hidden = true;
+    app.hidden = false;
+    render();
+    renderAdvice();
+  } catch (e) {
+    lock.hidden = false; app.hidden = true;
+    document.getElementById('lockMsg').textContent =
+      '데이터를 불러오지 못했습니다 (' + e.message + '). 토큰 권한(finance-data / Contents Read)을 확인하세요.';
+  }
+}
+
+// ===== 토큰 모달 =====
+function openTokenModal() {
+  document.getElementById('tokenInput').value = getToken();
+  document.getElementById('tokenStatus').textContent = getToken() ? '\u2713 토큰 저장됨' : '';
+  document.getElementById('tokenModal').hidden = false;
+}
+function closeTokenModal() { document.getElementById('tokenModal').hidden = true; }
+function saveToken() {
+  const v = document.getElementById('tokenInput').value.trim();
+  if (!v) return;
+  localStorage.setItem(TOKEN_KEY, v);
+  document.getElementById('tokenStatus').textContent = '\u2713 저장됨';
+  setTimeout(() => { closeTokenModal(); initApp(); }, 350);
+}
+function deleteToken() {
+  localStorage.removeItem(TOKEN_KEY);
+  document.getElementById('tokenInput').value = '';
+  document.getElementById('tokenStatus').textContent = '토큰이 삭제되었습니다';
+  initApp();
+}
+
+// ===== 탭 전환 =====
+function switchTab(v, btn) {
+  document.querySelectorAll('.view').forEach(el => el.hidden = true);
+  document.getElementById('view-' + v).hidden = false;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+  window.scrollTo({ top: 0 });
+}
+
+// Init
+initApp();
+</script>
+</body>
+</html>
