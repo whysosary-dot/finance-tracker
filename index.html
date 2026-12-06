@@ -6,12 +6,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="가계부">
-<meta name="theme-color" content="#FBF1E3">
+<meta name="theme-color" content="#FBE7A6">
 <meta name="robots" content="noindex, nofollow">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <title>가계부</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <style>
 :root {
@@ -56,16 +58,8 @@ svg { display: block; }
   padding-top: env(safe-area-inset-top);
 }
 .topbar-in { max-width: 1080px; margin: 0 auto; height: 56px; padding: 0 12px 0 16px; display: flex; align-items: center; gap: 6px; }
-.twins { display: flex; flex: none; margin-right: 8px; }
-.mascot { width: 32px; height: 32px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px #FBE7A6; }
-.mascot + .mascot { margin-left: -8px; transform: scaleX(-1); }
-.twins.big { position: absolute; top: 16px; right: 16px; margin: 0; }
-.twins.big .mascot { width: 48px; height: 48px; box-shadow: 0 0 0 3px #FBE7A6; }
-.twins.big .mascot + .mascot { margin-left: -12px; }
 .sum-card { position: relative; }
 .bar-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
-@media (max-width: 899px) { body[data-view="home"] .topbar .twins { display: none; } }
-@media (min-width: 900px) { .twins.big { top: 20px; right: 20px; } .twins.big .mascot { width: 60px; height: 60px; } .twins.big .mascot + .mascot { margin-left: -15px; } }
 .brand { display: none; font-size: 18px; font-weight: 700; color: var(--ink); letter-spacing: -.02em; margin-right: 28px; }
 .tabs-top { display: none; gap: 2px; flex: 1; }
 .tabs-top button { height: 36px; padding: 0 14px; border-radius: 8px; font-size: 15px; font-weight: 600; color: var(--faint); }
@@ -260,14 +254,92 @@ mark { background: #FFF1B8; color: inherit; border-radius: 2px; }
   .modal { align-items: center; }
   .sheet { border-radius: 20px; padding: 26px 24px; }
 }
+
+/* ============ 아기호빵맨 테마: 모양·장식 ============ */
+/* 보닛 프릴(물결 가장자리), 볼터치 점, 빨간 코 점을 모티프로 쓴다. 캐릭터 그림 자체는 비공개 저장소에서 불러온다. */
+:root { --frill: #FBE7A6; --frill-deep: #F3D576; --nose: #E0564A; --cheek: #F4A597; --round: 'Jua', 'Pretendard Variable', sans-serif; }
+body {
+  background-color: var(--bg);
+  background-image: radial-gradient(circle, rgba(244,165,151,.20) 3px, transparent 3.5px), radial-gradient(circle, rgba(251,231,166,.55) 3px, transparent 3.5px);
+  background-size: 44px 44px, 44px 44px;
+  background-position: 0 0, 22px 22px;
+}
+/* 상단 바: 보닛 색 + 아래쪽 프릴 */
+.topbar { background: rgba(251,231,166,.96); }
+.topbar::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 11px; pointer-events: none;
+  background: radial-gradient(circle at 11px 0, rgba(251,231,166,.96) 10.5px, transparent 11px) repeat-x;
+  background-size: 22px 11px;
+}
+.wrap { padding-top: 18px; }
+.brand, .month-label, .card-title, .lock h2, .sheet h2 { font-family: var(--round); font-weight: 400; letter-spacing: 0; }
+.brand { font-size: 21px; }
+.month-label { font-size: 22px; }
+.card-title { font-size: 18px; display: flex; align-items: center; }
+/* 카드 제목 앞 볼터치 */
+.card-title::before { content: ''; flex: none; width: 11px; height: 11px; border-radius: 50%; margin-right: 7px; background: var(--cheek); box-shadow: inset -2px -2px 0 rgba(224,86,74,.18); }
+.tabs-top button { border-radius: 999px; font-family: var(--round); font-weight: 400; font-size: 17px; }
+.tabs-top button.active { background: #fff; color: var(--nose); box-shadow: 0 2px 0 rgba(200,160,60,.25); }
+.nav-btn:hover, .icon-btn:hover { background: rgba(255,255,255,.55); }
+/* 카드: 둥글고 도톰하게 */
+.card { border-radius: 24px; border: 1.5px solid #F3E3CC; box-shadow: 0 4px 0 #F1E0C8; }
+/* 요약 카드: 쌍둥이가 위에서 내려다봄 */
+.sum-card { margin-top: 46px; }
+.sum-label { font-family: var(--round); font-size: 16px; color: var(--sub); }
+.sum-value { font-family: var(--round); font-weight: 400; letter-spacing: 0; font-size: 38px; }
+.sum-value small { font-weight: 400; }
+.mascot { display: block; height: auto; pointer-events: none; -webkit-user-select: none; user-select: none; filter: drop-shadow(0 3px 0 rgba(160,120,80,.18)); }
+.mascot-hero { position: absolute; right: 10px; top: -56px; width: 158px; }
+.mascot-top { width: 62px; margin-right: 8px; flex: none; }
+.donut-center b { font-family: var(--round); font-weight: 400; font-size: 21px; letter-spacing: 0; }
+.stat-value, .fv-v { font-family: var(--round); font-weight: 400; letter-spacing: 0; font-size: 22px; }
+/* 알약 모양 컨트롤 */
+.seg, .search input, .more-btn, .btn { border-radius: 999px; }
+.seg button { border-radius: 999px; }
+.seg button.active { color: var(--nose); box-shadow: 0 2px 0 rgba(226,200,170,.6); }
+.bar-track { height: 8px; border-radius: 4px; }
+.bar-fill { border-radius: 4px; }
+/* 달력: 오늘 = 빨간 코 */
+.cal-cell { border-radius: 14px; }
+.cal-cell.today .cal-num { background: var(--nose); box-shadow: inset -2px -2px 0 rgba(0,0,0,.10), 0 0 0 3px rgba(224,86,74,.16); }
+.cal-cell.sel, .cal-cell.sel:hover { background: #FFF3C9; }
+/* 리포트 번호: 볼터치 동그라미 */
+.report .no { width: 24px; height: 24px; border-radius: 50%; background: #FDE3DD; color: var(--nose); display: grid; place-items: center; padding: 0; font-size: 12px; margin-top: 1px; }
+/* 하단 탭: 위쪽 프릴 + 선택 탭에 빨간 코 */
+.tabbar { border-top: 0; background: rgba(255,253,249,.97); }
+.tabbar::before {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 9px; pointer-events: none;
+  background: radial-gradient(circle at 9px 9px, rgba(255,253,249,.97) 8.5px, transparent 9px) repeat-x;
+  background-size: 18px 9px;
+}
+.tabbar button { position: relative; font-family: var(--round); font-size: 12.5px; font-weight: 400; padding-top: 9px; }
+.tabbar button.active { color: var(--nose); font-weight: 400; }
+.tabbar button.active::after { content: ''; position: absolute; top: 1px; left: 50%; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: var(--nose); box-shadow: inset -1.5px -1.5px 0 rgba(0,0,0,.12); }
+/* 잠금 화면: 프릴 달린 배지 */
+.lock-ico { width: 64px; height: 64px; background: #FFF6D6; border: 6px dotted var(--frill-deep); box-sizing: content-box; }
+.lock h2 { font-size: 24px; }
+.foot { position: relative; }
+@media (max-width: 899px) {
+  body[data-view="home"] .mascot-top { display: none; }
+  .mascot-top { width: 54px; margin-right: 2px; }
+  .month-label { font-size: 20px; }
+}
+@media (min-width: 900px) {
+  .wrap { padding-top: 24px; }
+  .sum-card { margin-top: 0; }
+  .mascot-hero { top: 14px; right: 18px; width: 176px; }
+  .sum-value { font-size: 42px; }
+  .month-label { font-size: 18px; min-width: 112px; }
+  .cols.txcols > .col:first-child { top: 88px; }
+}
 </style>
 </head>
 <body class="locked" data-view="home">
 
 <header class="topbar">
   <div class="topbar-in">
-    <div class="twins"><img class="mascot" alt="" hidden><img class="mascot" alt="" hidden></div>
-    <div class="brand">가계부</div>
+    <img class="mascot mascot-top" alt="" hidden>
+    <div class="brand">쌍둥이네 가계부</div>
     <nav class="tabs-top" aria-label="화면">
       <button data-tab="home" class="active" onclick="switchTab('home')">홈</button>
       <button data-tab="analysis" onclick="switchTab('analysis')">분석</button>
@@ -289,7 +361,7 @@ mark { background: #FFF1B8; color: inherit; border-radius: 2px; }
     <div class="cols home">
       <div class="col">
         <div class="card sum-card">
-          <div class="twins big"><img class="mascot" alt="" hidden><img class="mascot" alt="" hidden></div>
+          <img class="mascot mascot-hero" alt="" hidden>
           <div class="sum-label" id="sumLabel"></div>
           <div class="sum-value" id="sumValue"></div>
           <div class="sum-cmp" id="sumCmp"></div>
@@ -1181,12 +1253,13 @@ async function loadData() {
 }
 
 // 테마 캐릭터 그림: 비공개 저장소에만 있고(토큰 필요), 한 번 받으면 이 기기에 저장해 둔다
-const MASCOT_KEY = 'ft_mascot_hobbang_v1';
+const MASCOT_KEY = 'ft_mascot_twins_v1';
+try { localStorage.removeItem('ft_mascot_hobbang_v1'); } catch (e) {}
 async function loadMascot() {
   try {
     let src = localStorage.getItem(MASCOT_KEY);
     if (!src) {
-      const res = await fetch('https://api.github.com/repos/' + DATA_REPO + '/contents/assets/hobbang.png?ref=main', {
+      const res = await fetch('https://api.github.com/repos/' + DATA_REPO + '/contents/assets/twins.png?ref=main', {
         headers: { 'Authorization': 'Bearer ' + getToken(), 'Accept': 'application/vnd.github.raw+json' }
       });
       if (!res.ok) return;
