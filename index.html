@@ -100,8 +100,10 @@ body.locked .month, body.locked .tabs-top, body.locked .tabbar { visibility: hid
 .trio dd.neg { color: var(--up); }
 
 /* ---------- Category ---------- */
-.stack { display: flex; height: 10px; border-radius: 5px; overflow: hidden; gap: 2px; margin-bottom: 10px; background: var(--soft); }
-.stack span { display: block; height: 100%; min-width: 2px; }
+.donut { position: relative; height: 196px; margin: 2px 0 14px; }
+.donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+.donut-center span { font-size: 12.5px; color: var(--faint); }
+.donut-center b { font-size: 19px; font-weight: 700; color: var(--ink); letter-spacing: -.02em; margin-top: 1px; }
 .ico { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; }
 .cat { display: flex; align-items: center; gap: 12px; padding: 9px 0; width: 100%; text-align: left; }
 .cat:hover .cat-name { color: var(--accent); }
@@ -305,7 +307,7 @@ mark { background: #FFF1B8; color: inherit; border-radius: 2px; }
             <h2 class="card-title">카테고리별 지출</h2>
             <span class="card-note" id="catNote"></span>
           </div>
-          <div class="stack" id="catStack"></div>
+          <div class="donut" id="catDonut"><canvas id="catChart"></canvas><div class="donut-center"><span>총 지출</span><b id="donutTotal"></b></div></div>
           <div id="catList"></div>
           <button class="more-btn" id="catMore" onclick="toggleCats()" hidden></button>
         </div>
@@ -689,15 +691,16 @@ function renderHome(c) {
   const cats = groupByCategory(c.exp);
   el('catNote').textContent = cats.length ? cats.length + '개 항목' : '';
   if (!cats.length) {
-    el('catStack').innerHTML = '';
+    killChart('cat');
+    el('catDonut').hidden = true;
     el('catList').innerHTML = '<div class="empty">이번 달 지출 내역이 없습니다</div>';
     el('catMore').hidden = true;
   } else {
     const top = cats.slice(0, 6);
     const restAmt = cats.slice(6).reduce((s, x) => s + x[1], 0);
-    el('catStack').innerHTML = top.map(([n, v]) =>
-      '<span style="width:' + (v / c.expense * 100) + '%;background:' + expMeta(n).color + '" title="' + esc(n) + '"></span>').join('') +
-      (restAmt > 0 ? '<span style="width:' + (restAmt / c.expense * 100) + '%;background:#C9CFD6"></span>' : '');
+    el('catDonut').hidden = false;
+    el('donutTotal').textContent = won(c.expense);
+    renderCatDonut(c, top, restAmt);
     const shown = catExpanded ? cats : cats.slice(0, 6);
     el('catList').innerHTML = shown.map(([n, v]) => {
       const meta = expMeta(n);
@@ -725,6 +728,38 @@ function renderHome(c) {
   el('recentList').innerHTML = recent.length ? recent.map(d => txRow(d)).join('') : '<li class="empty">내역이 없습니다</li>';
 
   renderHomeCharts(c);
+}
+
+function renderCatDonut(c, top, restAmt) {
+  killChart('cat');
+  if (!window.Chart) return;
+  chartDefaults();
+  const slices = top.map(([n, v]) => ({ n, v, color: expMeta(n).color, cat: n }));
+  if (restAmt > 0) slices.push({ n: '그 외', v: restAmt, color: '#C9CFD6', cat: null });
+  charts.cat = new Chart(el('catChart'), {
+    type: 'doughnut',
+    data: {
+      labels: slices.map(s => s.n),
+      datasets: [{ data: slices.map(s => s.v), backgroundColor: slices.map(s => s.color), borderColor: '#fff', borderWidth: 2, hoverOffset: 6, borderRadius: 2 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '70%', animation: { duration: 350 },
+      layout: { padding: 6 },
+      onClick: (evt, els) => {
+        if (!els.length) return;
+        const s = slices[els[0].index];
+        if (s.cat) { const b = document.querySelector('.cat[data-cat="' + CSS.escape(s.cat) + '"]'); if (b) b.click(); }
+        else if (!catExpanded) toggleCats();
+      },
+      onHover: (evt, els) => { evt.native.target.style.cursor = els.length ? 'pointer' : 'default'; },
+      plugins: {
+        legend: { display: false },
+        tooltip: Object.assign({}, TOOLTIP, {
+          callbacks: { title: () => '', label: ctx => ctx.label + '  ' + won(ctx.parsed) + ' · ' + pct(ctx.parsed / c.expense) }
+        })
+      }
+    }
+  });
 }
 
 function renderDayDetail(c) {
