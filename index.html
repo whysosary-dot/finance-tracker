@@ -56,10 +56,16 @@ svg { display: block; }
   padding-top: env(safe-area-inset-top);
 }
 .topbar-in { max-width: 1080px; margin: 0 auto; height: 56px; padding: 0 12px 0 16px; display: flex; align-items: center; gap: 6px; }
-.mascot { width: 32px; height: 32px; border-radius: 50%; flex: none; margin-right: 6px; box-shadow: 0 0 0 2px #FBE7A6; }
-.mascot.big { position: absolute; top: 18px; right: 18px; width: 60px; height: 60px; margin: 0; box-shadow: 0 0 0 3px #FBE7A6; }
+.twins { display: flex; flex: none; margin-right: 8px; }
+.mascot { width: 32px; height: 32px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px #FBE7A6; }
+.mascot + .mascot { margin-left: -8px; transform: scaleX(-1); }
+.twins.big { position: absolute; top: 16px; right: 16px; margin: 0; }
+.twins.big .mascot { width: 48px; height: 48px; box-shadow: 0 0 0 3px #FBE7A6; }
+.twins.big .mascot + .mascot { margin-left: -12px; }
 .sum-card { position: relative; }
-@media (max-width: 899px) { body[data-view="home"] .topbar .mascot { display: none; } }
+.bar-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+@media (max-width: 899px) { body[data-view="home"] .topbar .twins { display: none; } }
+@media (min-width: 900px) { .twins.big { top: 20px; right: 20px; } .twins.big .mascot { width: 60px; height: 60px; } .twins.big .mascot + .mascot { margin-left: -15px; } }
 .brand { display: none; font-size: 18px; font-weight: 700; color: var(--ink); letter-spacing: -.02em; margin-right: 28px; }
 .tabs-top { display: none; gap: 2px; flex: 1; }
 .tabs-top button { height: 36px; padding: 0 14px; border-radius: 8px; font-size: 15px; font-weight: 600; color: var(--faint); }
@@ -260,7 +266,7 @@ mark { background: #FFF1B8; color: inherit; border-radius: 2px; }
 
 <header class="topbar">
   <div class="topbar-in">
-    <img class="mascot" alt="" hidden>
+    <div class="twins"><img class="mascot" alt="" hidden><img class="mascot" alt="" hidden></div>
     <div class="brand">가계부</div>
     <nav class="tabs-top" aria-label="화면">
       <button data-tab="home" class="active" onclick="switchTab('home')">홈</button>
@@ -283,7 +289,7 @@ mark { background: #FFF1B8; color: inherit; border-radius: 2px; }
     <div class="cols home">
       <div class="col">
         <div class="card sum-card">
-          <img class="mascot big" alt="" hidden>
+          <div class="twins big"><img class="mascot" alt="" hidden><img class="mascot" alt="" hidden></div>
           <div class="sum-label" id="sumLabel"></div>
           <div class="sum-value" id="sumValue"></div>
           <div class="sum-cmp" id="sumCmp"></div>
@@ -373,6 +379,7 @@ mark { background: #FFF1B8; color: inherit; border-radius: 2px; }
             <h2 class="card-title">수입</h2>
             <span class="card-note" id="incomeTotal"></span>
           </div>
+          <div class="donut" id="incDonut" style="height:172px" hidden><canvas id="incChart"></canvas><div class="donut-center"><span>총 수입</span><b id="incDonutTotal"></b></div></div>
           <div id="incomeBody"></div>
         </div>
       </div>
@@ -995,13 +1002,40 @@ function renderAnalysis(c) {
   const incCats = groupByCategory(c.inc);
   el('incomeTotal').textContent = c.income > 0 ? won(c.income) : '';
   el('incomeBody').innerHTML = incCats.length
-    ? incCats.map(([n, v]) => barRow(n, c.inc.filter(d => d.category === n).length + '건', v, c.income)).join('')
+    ? incCats.map(([n, v], i) => barRow(n, c.inc.filter(d => d.category === n).length + '건', v, c.income, INCOME_COLORS[i % INCOME_COLORS.length])).join('')
     : '<div class="empty">이번 달 수입 기록이 없습니다</div>';
+  el('incDonut').hidden = !(c.income > 0);
+  el('incDonutTotal').textContent = won(c.income);
+  renderIncomeDonut(c, incCats);
 }
 
-function barRow(name, note, v, total) {
-  return '<div class="bar-row"><div class="bar-top"><div><b>' + esc(name) + '</b><em>' + note + (total > 0 ? ' · ' + pct(v / total) : '') + '</em></div><span>' + won(v) + '</span></div>' +
-    '<div class="bar-track"><div class="bar-fill" style="width:' + (total > 0 ? v / total * 100 : 0) + '%"></div></div></div>';
+const INCOME_COLORS = ['#E0577F', '#E5B84B', '#2E9C8F', '#A8735A', '#F29CB4', '#7FA7D9', '#B98AA0'];
+function renderIncomeDonut(c, incCats) {
+  killChart('inc');
+  if (!window.Chart || !(c.income > 0)) return;
+  chartDefaults();
+  charts.inc = new Chart(el('incChart'), {
+    type: 'doughnut',
+    data: {
+      labels: incCats.map(x => x[0]),
+      datasets: [{ data: incCats.map(x => x[1]), backgroundColor: incCats.map((x, i) => INCOME_COLORS[i % INCOME_COLORS.length]), borderColor: '#fff', borderWidth: incCats.length > 1 ? 2 : 0, hoverOffset: 6, borderRadius: 2 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '70%', animation: { duration: 350 },
+      layout: { padding: 6 },
+      plugins: {
+        legend: { display: false },
+        tooltip: Object.assign({}, TOOLTIP, {
+          callbacks: { title: () => '', label: ctx => ctx.label + '  ' + won(ctx.parsed) + ' · ' + pct(ctx.parsed / c.income) }
+        })
+      }
+    }
+  });
+}
+
+function barRow(name, note, v, total, color) {
+  return '<div class="bar-row"><div class="bar-top"><div>' + (color ? '<i class="bar-dot" style="background:' + color + '"></i>' : '') + '<b>' + esc(name) + '</b><em>' + note + (total > 0 ? ' · ' + pct(v / total) : '') + '</em></div><span>' + won(v) + '</span></div>' +
+    '<div class="bar-track"><div class="bar-fill" style="width:' + (total > 0 ? v / total * 100 : 0) + '%' + (color ? ';background:' + color : '') + '"></div></div></div>';
 }
 
 function renderAdvice() {
