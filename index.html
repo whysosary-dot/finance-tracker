@@ -130,9 +130,14 @@ mark { background: #FFF1B8; color: inherit; border-radius: 2px; }
 .day-head:first-child { border-top: 0; margin-top: 0; padding-top: 2px; }
 .day-head span:last-child { font-weight: 500; color: var(--faint); }
 .day-head .inc { color: var(--accent); margin-left: 8px; }
-.day-detail-head { display: flex; justify-content: space-between; align-items: baseline; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line-soft); font-size: 14px; }
+.day-detail-head { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line-soft); font-size: 14px; }
 .day-detail-head b { color: var(--ink); font-weight: 600; }
 .day-detail-head span { color: var(--sub); font-weight: 600; }
+.day-nav { display: flex; align-items: center; gap: 2px; margin-left: -8px; }
+.day-nav b { min-width: 118px; text-align: center; }
+.day-step { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--sub); }
+.day-step:hover { background: var(--soft); }
+.day-step:disabled { opacity: .28; cursor: default; background: none; }
 
 /* ---------- Tx controls ---------- */
 .search { position: relative; }
@@ -848,13 +853,29 @@ function renderCatDonut(c, top, restAmt) {
   });
 }
 
+let homeCtx = null;
+function shiftHomeDay(delta) {
+  const c = homeCtx;
+  if (!c || homeDay === null) return;
+  const d = homeDay + delta;
+  if (d < 1 || d > c.elapsed) return;
+  homeDay = d;
+  if (charts.daily) { charts.daily.data.datasets[0].backgroundColor = dailyColors(c); charts.daily.update('none'); }
+  renderDayDetail(c);
+}
+
 function renderDayDetail(c) {
+  homeCtx = c;
   const box = el('dayDetail');
   if (homeDay === null) { box.innerHTML = ''; return; }
   const key = c.y + '-' + pad(c.m + 1) + '-' + pad(homeDay);
   const items = c.md.filter(d => d.date === key);
   const dow = DOW[new Date(c.y, c.m, homeDay).getDay()];
-  box.innerHTML = '<div class="day-detail-head"><b>' + (c.m + 1) + '월 ' + homeDay + '일 ' + dow + '요일</b><span>' + won(c.byDay[homeDay]) + '</span></div>' +
+  box.innerHTML = '<div class="day-detail-head"><div class="day-nav">' +
+    '<button class="day-step" onclick="shiftHomeDay(-1)" aria-label="전날"' + (homeDay <= 1 ? ' disabled' : '') + '>' + icon('chevL', 18) + '</button>' +
+    '<b>' + (c.m + 1) + '월 ' + homeDay + '일 ' + dow + '요일</b>' +
+    '<button class="day-step" onclick="shiftHomeDay(1)" aria-label="다음날"' + (homeDay >= c.elapsed ? ' disabled' : '') + '>' + icon('chevR', 18) + '</button>' +
+    '</div><span>' + won(c.byDay[homeDay]) + '</span></div>' +
     (items.length ? '<ul>' + items.map(d => txRow(d)).join('') + '</ul>' : '<div class="empty">이 날은 내역이 없습니다</div>');
 }
 
