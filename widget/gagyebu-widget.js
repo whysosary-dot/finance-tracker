@@ -1,26 +1,56 @@
 // 가계부 위젯 (Scriptable)
 // 설치: Scriptable 앱 → 새 스크립트에 이 파일 내용을 붙여넣고, 앱 안에서 한 번 실행해 토큰을 등록한 뒤
-//       홈 화면에 Scriptable 위젯(작게/중간)을 추가해 이 스크립트를 선택한다.
+//       홈 화면에 Scriptable 위젯(작게/중간/크게)을 추가해 이 스크립트를 선택한다.
 // 토큰은 이 기기의 키체인에만 저장된다. 토큰을 지우려면 아래 RESET_TOKEN 을 true 로 바꿔 한 번 실행.
+//
+// 작게: 이번 달 지출 + 일별 지출 막대
+// 중간: 이번 달 지출 + 누적 지출 추이(지난달 비교) + 카테고리 도넛
+// 크게: 중간 + 일별 지출 막대 + 카테고리 순위
 
 const DATA_URL = 'https://api.github.com/repos/whysosary-dot/finance-data/contents/data.json?ref=main';
 const SITE_URL = 'https://whysosary-dot.github.io/finance-tracker/';
 const KEY = 'ft_github_pat';
 const RESET_TOKEN = false;
 
+const DARK = Device.isUsingDarkAppearance();
+const HEX = {
+  ink: DARK ? '#F2F4F6' : '#191F28',
+  sub: DARK ? '#9AA4B0' : '#6B7684',
+  track: DARK ? '#2C3138' : '#EEF0F3',
+  prev: DARK ? '#4A515B' : '#D1D6DB',
+  barSoft: DARK ? '#2E4A7A' : '#C5D7F7',
+  accent: '#2B6DE8',
+  up: '#E5484D'
+};
 const C = {
   bg: Color.dynamic(new Color('#FFFFFF'), new Color('#17191C')),
-  ink: Color.dynamic(new Color('#191F28'), new Color('#F2F4F6')),
-  sub: Color.dynamic(new Color('#6B7684'), new Color('#9AA4B0')),
-  line: Color.dynamic(new Color('#E5E8EB'), new Color('#2C3138')),
-  accent: new Color('#2B6DE8'),
-  up: new Color('#E5484D')
+  ink: new Color(HEX.ink),
+  sub: new Color(HEX.sub),
+  accent: new Color(HEX.accent),
+  up: new Color(HEX.up)
 };
+const CAT_COLOR = {
+  '식비': '#3B7DED', '카페/음료': '#A9743A', '육아용품': '#E8669B', '생활용품': '#14A89A',
+  '주방용품': '#2FA4C4', '의료/건강': '#EC5B5B', '교통비': '#8468E8', '보험료': '#4E9A64',
+  '보험': '#4E9A64', '문화/여가': '#F27F3D', '구독서비스': '#3AA0DC', '구독/멤버십': '#3AA0DC',
+  '경조사': '#C95FA8', '쇼핑': '#F0A21E', '통신비': '#5B7AE6', '주거비': '#6F8296',
+  '미용/뷰티': '#D9739B', '전자제품': '#5E6E82', '가전/가구': '#5E6E82', '교육': '#7A9B2E',
+  '반려동물': '#D97757', '기타지출': '#9AA4B0'
+};
+const REST_COLOR = DARK ? '#4A515B' : '#C9CFD6';
+const catColor = n => CAT_COLOR[n] || '#8B95A1';
 
 const pad = n => String(n).padStart(2, '0');
 const won = n => Math.abs(Math.round(n)).toLocaleString('ko-KR') + '원';
+function man(n) {
+  n = Math.abs(n);
+  if (n >= 1000000) return Math.round(n / 10000).toLocaleString('ko-KR') + '만';
+  if (n >= 10000) return (n / 10000).toFixed(1).replace(/\.0$/, '') + '만';
+  return Math.round(n).toLocaleString('ko-KR');
+}
 const sum = a => a.reduce((s, d) => s + d.amount, 0);
 
+// ===== 데이터 =====
 async function getToken() {
   if (RESET_TOKEN && Keychain.contains(KEY)) Keychain.remove(KEY);
   if (Keychain.contains(KEY)) return Keychain.get(KEY);
@@ -46,103 +76,330 @@ async function loadData(token) {
   return j.finance;
 }
 
-function summarize(data) {
-  const now = new Date();
+function summarize(data, now) {
+  now = now || new Date();
   const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
   const key = y + '-' + pad(m + 1);
   const p = new Date(y, m - 1, 1);
   const pkey = p.getFullYear() + '-' + pad(p.getMonth() + 1);
+  const dim = new Date(y, m + 1, 0).getDate();
+  const prevDim = new Date(y, m, 0).getDate();
   const exp = data.filter(x => x.type === 'expense' && x.date.slice(0, 7) === key);
   const prev = data.filter(x => x.type === 'expense' && x.date.slice(0, 7) === pkey);
-  const prevSame = prev.filter(x => +x.date.slice(8, 10) <= d);
-  const today = exp.filter(x => x.date === key + '-' + pad(d));
+  const byDay = new Array(dim + 1).fill(0);
+  exp.forEach(x => { byDay[+x.date.slice(8, 10)] += x.amount; });
+  const prevByDay = new Array(prevDim + 1).fill(0);
+  prev.forEach(x => { prevByDay[+x.date.slice(8, 10)] += x.amount; });
   const cats = {};
   exp.forEach(x => { cats[x.category] = (cats[x.category] || 0) + x.amount; });
+  const total = sum(exp);
+  const prevSame = prevByDay.slice(1, Math.min(d, prevDim) + 1).reduce((s, v) => s + v, 0);
   return {
-    month: m + 1,
-    total: sum(exp),
-    today: sum(today),
+    month: m + 1, today: d, dim, prevDim, byDay, prevByDay,
+    total, todayAmt: byDay[d],
     hasPrev: prev.length > 0,
-    diff: sum(exp) - sum(prevSame),
-    top: Object.entries(cats).sort((a, b) => b[1] - a[1]).slice(0, 4)
+    diff: total - prevSame,
+    cats: Object.entries(cats).sort((a, b) => b[1] - a[1])
   };
 }
 
-function text(parent, str, font, color, opts) {
+// ===== 그리기 =====
+function canvas(w, h) {
+  const ctx = new DrawContext();
+  ctx.size = new Size(w, h);
+  ctx.opaque = false;
+  ctx.respectScreenScale = true;
+  return ctx;
+}
+
+function fillRound(ctx, x, y, w, h, r, hex) {
+  const p = new Path();
+  p.addRoundedRect(new Rect(x, y, w, h), r, r);
+  ctx.addPath(p);
+  ctx.setFillColor(new Color(hex));
+  ctx.fillPath();
+}
+
+// 일별 지출 막대 (오늘 막대 강조)
+function drawDailyBars(s, w, h) {
+  const ctx = canvas(w, h);
+  const gap = s.dim > 28 ? 2 : 3;
+  const bw = (w - gap * (s.dim - 1)) / s.dim;
+  const max = Math.max(1, ...s.byDay.slice(1));
+  for (let d = 1; d <= s.dim; d++) {
+    const x = (d - 1) * (bw + gap);
+    const v = s.byDay[d];
+    if (d > s.today || v === 0) {
+      fillRound(ctx, x, h - 3, bw, 3, Math.min(1.5, bw / 2), HEX.track);
+      continue;
+    }
+    const bh = Math.max(3, v / max * h);
+    fillRound(ctx, x, h - bh, bw, bh, Math.min(2, bw / 2), d === s.today ? HEX.accent : HEX.barSoft);
+  }
+  return ctx.getImage();
+}
+
+// 누적 지출: 이번 달(파랑) vs 지난달(회색)
+function drawCumulative(s, w, h) {
+  const ctx = canvas(w, h);
+  const padX = 3, padY = 4;
+  const cur = [0], prv = [0];
+  for (let d = 1; d <= s.dim; d++) cur.push(cur[d - 1] + s.byDay[d]);
+  for (let d = 1; d <= s.dim; d++) prv.push(prv[d - 1] + (d <= s.prevDim ? s.prevByDay[d] : 0));
+  for (let d = s.dim + 1; d <= s.prevDim; d++) prv[s.dim] += s.prevByDay[d];
+  const max = Math.max(1, cur[s.today], s.hasPrev ? prv[s.dim] : 0);
+  const X = d => padX + (s.dim > 1 ? (d - 1) / (s.dim - 1) : 0) * (w - padX * 2);
+  const Y = v => h - padY - v / max * (h - padY * 2);
+
+  // 바닥선
+  ctx.setFillColor(new Color(HEX.track));
+  ctx.fillRect(new Rect(padX, h - padY, w - padX * 2, 1));
+
+  if (s.hasPrev) {
+    const p = new Path();
+    p.addLines(Array.from({ length: s.dim }, (_, i) => new Point(X(i + 1), Y(prv[i + 1]))));
+    ctx.addPath(p);
+    ctx.setStrokeColor(new Color(HEX.prev));
+    ctx.setLineWidth(2);
+    ctx.strokePath();
+  }
+
+  const pts = Array.from({ length: s.today }, (_, i) => new Point(X(i + 1), Y(cur[i + 1])));
+  if (pts.length > 1) {
+    const area = new Path();
+    area.addLines([new Point(X(1), h - padY)].concat(pts, [new Point(X(s.today), h - padY)]));
+    area.closeSubpath();
+    ctx.addPath(area);
+    ctx.setFillColor(new Color(HEX.accent, 0.14));
+    ctx.fillPath();
+    const line = new Path();
+    line.addLines(pts);
+    ctx.addPath(line);
+    ctx.setStrokeColor(new Color(HEX.accent));
+    ctx.setLineWidth(2.5);
+    ctx.strokePath();
+  }
+  const last = pts[pts.length - 1];
+  ctx.setFillColor(new Color(HEX.accent));
+  ctx.fillEllipse(new Rect(last.x - 3.5, last.y - 3.5, 7, 7));
+  return ctx.getImage();
+}
+
+function donutSlices(s, n) {
+  const top = s.cats.slice(0, n).map(([name, v]) => ({ name, v, hex: catColor(name) }));
+  const rest = s.cats.slice(n).reduce((a, x) => a + x[1], 0);
+  if (rest > 0) top.push({ name: '그 외', v: rest, hex: REST_COLOR });
+  return top;
+}
+
+// 카테고리 도넛
+function drawDonut(slices, total, size, thick) {
+  const ctx = canvas(size, size);
+  const cx = size / 2, cy = size / 2, ro = size / 2 - 1, ri = ro - thick;
+  if (total <= 0) {
+    ring(ctx, cx, cy, ro, ri, 0, Math.PI * 2, HEX.track);
+    return ctx.getImage();
+  }
+  let a = -Math.PI / 2;
+  const gap = slices.length > 1 ? 0.035 : 0;
+  slices.forEach(sl => {
+    const span = sl.v / total * Math.PI * 2;
+    const g = span > gap * 3 ? gap : 0;
+    ring(ctx, cx, cy, ro, ri, a + g / 2, a + span - g / 2, sl.hex);
+    a += span;
+  });
+  return ctx.getImage();
+}
+
+function ring(ctx, cx, cy, ro, ri, a0, a1, hex) {
+  const steps = Math.max(6, Math.ceil((a1 - a0) / 0.06));
+  const outer = [], inner = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = a0 + (a1 - a0) * i / steps;
+    outer.push(new Point(cx + ro * Math.cos(t), cy + ro * Math.sin(t)));
+    inner.push(new Point(cx + ri * Math.cos(t), cy + ri * Math.sin(t)));
+  }
+  const p = new Path();
+  p.addLines(outer.concat(inner.reverse()));
+  p.closeSubpath();
+  ctx.addPath(p);
+  ctx.setFillColor(new Color(hex));
+  ctx.fillPath();
+}
+
+// ===== 위젯 =====
+function row(parent) {
+  const r = parent.addStack();
+  r.layoutHorizontally();
+  r.centerAlignContent();
+  return r;
+}
+
+function text(parent, str, font, color, scale) {
   const t = parent.addText(str);
   t.font = font; t.textColor = color; t.lineLimit = 1;
-  if (opts && opts.scale) t.minimumScaleFactor = opts.scale;
+  if (scale) t.minimumScaleFactor = scale;
   return t;
+}
+
+function header(parent, s, bigSize) {
+  let r = row(parent);
+  text(r, s.month + '월 지출', Font.mediumSystemFont(12), C.sub);
+  r.addSpacer();
+  parent.addSpacer(1);
+  r = row(parent);
+  text(r, won(s.total), Font.boldSystemFont(bigSize), C.ink, 0.6);
+  r.addSpacer();
+  parent.addSpacer(2);
+  r = row(parent);
+  if (s.hasPrev && s.diff !== 0) {
+    text(r, '지난달보다 ' + (s.diff > 0 ? '+' : '-') + man(s.diff) + '원', Font.mediumSystemFont(11), s.diff > 0 ? C.up : C.accent, 0.7);
+  } else {
+    text(r, s.hasPrev ? '지난달과 같은 수준' : '지난달 기록 없음', Font.mediumSystemFont(11), C.sub, 0.7);
+  }
+  r.addSpacer();
+}
+
+function image(parent, img, w, h) {
+  const r = row(parent);
+  const i = r.addImage(img);
+  i.imageSize = new Size(w, h);
+  r.addSpacer();
+  return i;
+}
+
+function legend(parent, slices, total, withAmount) {
+  slices.forEach((sl, i) => {
+    const r = row(parent);
+    const dot = r.addStack();
+    dot.size = new Size(7, 7);
+    dot.cornerRadius = 3.5;
+    dot.backgroundColor = new Color(sl.hex);
+    r.addSpacer(5);
+    text(r, sl.name, Font.systemFont(11), C.ink, 0.7);
+    r.addSpacer();
+    text(r, withAmount ? won(sl.v) : Math.round(sl.v / total * 100) + '%', Font.semiboldSystemFont(11), withAmount ? C.ink : C.sub, 0.7);
+    if (i < slices.length - 1) parent.addSpacer(withAmount ? 5 : 3);
+  });
+}
+
+function smallWidget(w, s) {
+  header(w, s, 20);
+  w.addSpacer();
+  image(w, drawDailyBars(s, 128, 42), 128, 42);
+  w.addSpacer(6);
+  const r = row(w);
+  text(r, '오늘', Font.systemFont(11), C.sub);
+  r.addSpacer(4);
+  text(r, won(s.todayAmt), Font.semiboldSystemFont(11), C.ink, 0.7);
+  r.addSpacer();
+}
+
+function topSection(w, s) {
+  const top = w.addStack();
+  top.layoutHorizontally();
+
+  const left = top.addStack();
+  left.layoutVertically();
+  left.size = new Size(150, 0);
+  header(left, s, 21);
+  left.addSpacer();
+  image(left, drawCumulative(s, 150, 52), 150, 52);
+  left.addSpacer(3);
+  const lg = row(left);
+  const d1 = lg.addStack(); d1.size = new Size(10, 2.5); d1.backgroundColor = C.accent; d1.cornerRadius = 1;
+  lg.addSpacer(4);
+  text(lg, '이번 달', Font.systemFont(9), C.sub);
+  lg.addSpacer(8);
+  const d2 = lg.addStack(); d2.size = new Size(10, 2.5); d2.backgroundColor = new Color(HEX.prev); d2.cornerRadius = 1;
+  lg.addSpacer(4);
+  text(lg, '지난달', Font.systemFont(9), C.sub);
+  lg.addSpacer();
+
+  top.addSpacer(14);
+
+  const right = top.addStack();
+  right.layoutHorizontally();
+  right.centerAlignContent();
+  const slices = donutSlices(s, 4);
+  const donut = right.addImage(drawDonut(slices, s.total, 64, 11));
+  donut.imageSize = new Size(64, 64);
+  right.addSpacer(8);
+  const lgBox = right.addStack();
+  lgBox.layoutVertically();
+  if (slices.length) legend(lgBox, slices, s.total, false);
+  else text(lgBox, '내역 없음', Font.systemFont(11), C.sub);
+}
+
+function mediumWidget(w, s) {
+  topSection(w, s);
+}
+
+function largeWidget(w, s) {
+  topSection(w, s);
+  w.addSpacer(14);
+  const h1 = row(w);
+  text(h1, '일별 지출', Font.semiboldSystemFont(12), C.ink);
+  h1.addSpacer();
+  text(h1, '오늘 ' + won(s.todayAmt), Font.systemFont(11), C.sub);
+  w.addSpacer(6);
+  image(w, drawDailyBars(s, 306, 56), 306, 56);
+  w.addSpacer(14);
+  const h2 = row(w);
+  text(h2, '많이 쓴 곳', Font.semiboldSystemFont(12), C.ink);
+  h2.addSpacer();
+  w.addSpacer(6);
+  const box = w.addStack();
+  box.layoutVertically();
+  legend(box, donutSlices(s, 5), s.total, true);
+  w.addSpacer();
+}
+
+function buildWidget(s, family) {
+  const w = new ListWidget();
+  w.backgroundColor = C.bg;
+  w.setPadding(15, 16, 15, 16);
+  w.url = SITE_URL;
+  if (family === 'large' || family === 'extraLarge') largeWidget(w, s);
+  else if (family === 'medium') mediumWidget(w, s);
+  else smallWidget(w, s);
+  w.refreshAfterDate = new Date(Date.now() + 30 * 60 * 1000);
+  return w;
 }
 
 function messageWidget(msg) {
   const w = new ListWidget();
   w.backgroundColor = C.bg;
-  text(w, '가계부', Font.semiboldSystemFont(13), C.sub);
+  const r = row(w);
+  text(r, '가계부', Font.semiboldSystemFont(13), C.sub);
+  r.addSpacer();
   w.addSpacer(6);
   const t = w.addText(msg);
   t.font = Font.systemFont(13); t.textColor = C.ink;
   return w;
 }
 
-function buildWidget(s) {
-  const w = new ListWidget();
-  w.backgroundColor = C.bg;
-  w.setPadding(16, 16, 16, 16);
-  w.url = SITE_URL;
-  const wide = config.widgetFamily === 'medium' || config.widgetFamily === 'large';
-
-  const row = w.addStack();
-  row.layoutHorizontally();
-
-  const left = row.addStack();
-  left.layoutVertically();
-  text(left, s.month + '월 지출', Font.mediumSystemFont(13), C.sub);
-  left.addSpacer(2);
-  text(left, won(s.total), Font.boldSystemFont(24), C.ink, { scale: 0.6 });
-  left.addSpacer();
-  text(left, '오늘 ' + won(s.today), Font.mediumSystemFont(13), C.ink, { scale: 0.8 });
-  left.addSpacer(2);
-  if (s.hasPrev && s.diff !== 0) {
-    text(left, '지난달보다 ' + (s.diff > 0 ? '+' : '-') + won(s.diff), Font.systemFont(12), s.diff > 0 ? C.up : C.accent, { scale: 0.7 });
-  } else {
-    text(left, s.hasPrev ? '지난달과 같은 수준' : '지난달 기록 없음', Font.systemFont(12), C.sub, { scale: 0.7 });
+async function makeWidget(fam) {
+  try {
+    const token = await getToken();
+    if (!token) return messageWidget('Scriptable 앱에서 이 스크립트를 한 번 실행해 토큰을 등록하세요.');
+    return buildWidget(summarize(await loadData(token)), fam);
+  } catch (e) {
+    return messageWidget('불러오기 실패: ' + e.message);
   }
-
-  if (wide) {
-    row.addSpacer(16);
-    const right = row.addStack();
-    right.layoutVertically();
-    text(right, '많이 쓴 곳', Font.mediumSystemFont(13), C.sub);
-    right.addSpacer(6);
-    if (!s.top.length) text(right, '내역 없음', Font.systemFont(13), C.sub);
-    s.top.forEach(([name, v]) => {
-      const r = right.addStack();
-      r.layoutHorizontally();
-      text(r, name, Font.systemFont(13), C.ink, { scale: 0.8 });
-      r.addSpacer();
-      text(r, won(v), Font.semiboldSystemFont(13), C.ink, { scale: 0.8 });
-      right.addSpacer(4);
-    });
-    right.addSpacer();
-  }
-
-  w.refreshAfterDate = new Date(Date.now() + 30 * 60 * 1000);
-  return w;
 }
 
-let widget;
-try {
-  const token = await getToken();
-  if (!token) {
-    widget = messageWidget('Scriptable 앱에서 이 스크립트를 한 번 실행해 토큰을 등록하세요.');
-  } else {
-    widget = buildWidget(summarize(await loadData(token)));
-  }
-} catch (e) {
-  widget = messageWidget('불러오기 실패: ' + e.message);
+// ===== RUN =====
+if (config.runsInWidget) {
+  Script.setWidget(await makeWidget(config.widgetFamily || 'small'));
+} else {
+  const pick = new Alert();
+  pick.title = '미리보기 크기';
+  ['작게', '중간', '크게'].forEach(x => pick.addAction(x));
+  const fam = ['small', 'medium', 'large'][Math.max(0, await pick.presentSheet())];
+  const widget = await makeWidget(fam);
+  if (fam === 'small') await widget.presentSmall();
+  else if (fam === 'large') await widget.presentLarge();
+  else await widget.presentMedium();
 }
-
-if (config.runsInWidget) Script.setWidget(widget);
-else await widget.presentMedium();
 Script.complete();
