@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="가계부">
-<meta name="theme-color" content="#F2F4F6">
+<meta name="theme-color" content="#FBF1E3">
 <meta name="robots" content="noindex, nofollow">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -15,20 +15,20 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <style>
 :root {
-  --bg: #F2F4F6;
-  --card: #FFFFFF;
-  --ink: #191F28;
-  --text: #333D4B;
-  --sub: #6B7684;
-  --faint: #8B95A1;
-  --line: #E5E8EB;
-  --line-soft: #F0F2F4;
-  --soft: #F2F4F6;
-  --hover: #F7F8FA;
-  --accent: #2B6DE8;
-  --accent-soft: #EAF1FD;
-  --up: #E5484D;
-  --down: #2B6DE8;
+  --bg: #FBF1E3;
+  --card: #FFFDF9;
+  --ink: #3B2A22;
+  --text: #54423A;
+  --sub: #8A7568;
+  --faint: #A99588;
+  --line: #EFE2D2;
+  --line-soft: #F6ECDF;
+  --soft: #F8EEE1;
+  --hover: #FCF5EB;
+  --accent: #E0577F;
+  --accent-soft: #FDEBF0;
+  --up: #D9483B;
+  --down: #2E9C8F;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { -webkit-text-size-adjust: 100%; }
@@ -50,23 +50,27 @@ svg { display: block; }
 /* ---------- Top bar ---------- */
 .topbar {
   position: sticky; top: 0; z-index: 20;
-  background: rgba(242,244,246,.92);
+  background: rgba(251,241,227,.92);
   -webkit-backdrop-filter: saturate(180%) blur(12px);
   backdrop-filter: saturate(180%) blur(12px);
   padding-top: env(safe-area-inset-top);
 }
 .topbar-in { max-width: 1080px; margin: 0 auto; height: 56px; padding: 0 12px 0 16px; display: flex; align-items: center; gap: 6px; }
+.mascot { width: 32px; height: 32px; border-radius: 50%; flex: none; margin-right: 6px; box-shadow: 0 0 0 2px #FBE7A6; }
+.mascot.big { position: absolute; top: 18px; right: 18px; width: 60px; height: 60px; margin: 0; box-shadow: 0 0 0 3px #FBE7A6; }
+.sum-card { position: relative; }
+@media (max-width: 899px) { body[data-view="home"] .topbar .mascot { display: none; } }
 .brand { display: none; font-size: 18px; font-weight: 700; color: var(--ink); letter-spacing: -.02em; margin-right: 28px; }
 .tabs-top { display: none; gap: 2px; flex: 1; }
 .tabs-top button { height: 36px; padding: 0 14px; border-radius: 8px; font-size: 15px; font-weight: 600; color: var(--faint); }
 .tabs-top button:hover { color: var(--text); }
-.tabs-top button.active { color: var(--ink); background: rgba(25,31,40,.06); }
+.tabs-top button.active { color: var(--ink); background: rgba(59,42,34,.06); }
 .month { display: flex; align-items: center; margin-right: auto; }
 .month-label { font-size: 20px; font-weight: 700; color: var(--ink); letter-spacing: -.02em; padding: 0 2px; white-space: nowrap; }
 .nav-btn { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; color: var(--sub); }
-.nav-btn:hover { background: rgba(25,31,40,.06); }
+.nav-btn:hover { background: rgba(59,42,34,.06); }
 .icon-btn { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; color: var(--sub); }
-.icon-btn:hover { background: rgba(25,31,40,.06); }
+.icon-btn:hover { background: rgba(59,42,34,.06); }
 body.locked .month, body.locked .tabs-top, body.locked .tabbar { visibility: hidden; }
 
 /* ---------- Layout ---------- */
@@ -110,9 +114,9 @@ body.locked .month, body.locked .tabs-top, body.locked .tabbar { visibility: hid
 .cat-name { color: var(--ink); font-weight: 500; }
 .cat-pct { font-size: 13px; color: var(--faint); margin-left: 6px; flex: 1; }
 .cat-amt { font-weight: 600; color: var(--ink); white-space: nowrap; }
-.cat-chev { color: #C4CAD1; margin-left: -6px; }
+.cat-chev { color: #D9C8B8; margin-left: -6px; }
 .more-btn { width: 100%; height: 40px; margin-top: 6px; border-radius: 10px; background: var(--soft); font-size: 14px; font-weight: 500; color: var(--sub); }
-.more-btn:hover { background: #EBEEF1; }
+.more-btn:hover { background: #F1E4D3; }
 
 /* ---------- Transactions ---------- */
 .tx { display: flex; align-items: center; gap: 12px; padding: 9px 0; }
@@ -147,13 +151,13 @@ mark { background: #FFF1B8; color: inherit; border-radius: 2px; }
 /* ---------- Calendar ---------- */
 .cal { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 2px; }
 .cal-dow { font-size: 12px; color: var(--faint); text-align: center; padding: 0 0 8px; }
-.cal-dow.sun { color: #E5484D; }
+.cal-dow.sun { color: var(--up); }
 .cal-cell { min-height: 56px; border-radius: 10px; padding: 4px 1px; display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: default; overflow: hidden; }
 .cal-cell.has { cursor: pointer; }
 .cal-cell.has:hover { background: var(--hover); }
 .cal-cell.sel, .cal-cell.sel:hover { background: var(--accent-soft); }
 .cal-num { font-size: 13px; font-weight: 500; color: var(--text); width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; }
-.cal-cell.none .cal-num { color: #B0B8C1; }
+.cal-cell.none .cal-num { color: #CDBBAC; }
 .cal-cell.today .cal-num { background: var(--ink); color: #fff; font-weight: 600; }
 .cal-exp, .cal-inc { font-size: 10px; line-height: 1.25; letter-spacing: -.03em; white-space: nowrap; }
 .cal-exp { color: var(--sub); }
@@ -189,27 +193,27 @@ mark { background: #FFF1B8; color: inherit; border-radius: 2px; }
 .report li:last-child { padding-bottom: 2px; }
 .report .no { flex: none; font-size: 13px; font-weight: 600; color: var(--accent); padding-top: 2px; }
 
-.foot { max-width: 1080px; margin: 0 auto; padding: 0 16px 16px; font-size: 12px; color: #A3ACB8; text-align: center; }
+.foot { max-width: 1080px; margin: 0 auto; padding: 0 16px 16px; font-size: 12px; color: #B5A294; text-align: center; }
 
 /* ---------- Bottom tab bar ---------- */
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
-  background: rgba(255,255,255,.96);
+  background: rgba(255,253,249,.96);
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
   border-top: 1px solid var(--line);
   display: flex; padding-bottom: env(safe-area-inset-bottom);
 }
-.tabbar button { flex: 1; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 500; color: #A3ACB8; }
+.tabbar button { flex: 1; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 500; color: #B5A294; }
 .tabbar button.active { color: var(--ink); font-weight: 600; }
 
 /* ---------- Lock / modal ---------- */
 .lock { min-height: 62vh; display: grid; place-items: center; text-align: center; padding: 24px; }
-.lock-ico { width: 56px; height: 56px; border-radius: 50%; background: #E5E8EB; color: var(--sub); display: grid; place-items: center; margin: 0 auto 18px; }
+.lock-ico { width: 56px; height: 56px; border-radius: 50%; background: #FBE7A6; color: #8A6A3A; display: grid; place-items: center; margin: 0 auto 18px; }
 .lock h2 { font-size: 20px; font-weight: 700; color: var(--ink); letter-spacing: -.02em; }
 .lock p { font-size: 14px; color: var(--sub); margin: 6px auto 22px; max-width: 300px; }
 .btn { height: 48px; border-radius: 12px; font-weight: 600; font-size: 15px; padding: 0 20px; }
 .btn.primary { background: var(--accent); color: #fff; }
-.btn.primary:hover { background: #235FD0; }
+.btn.primary:hover { background: #CC4A70; }
 .btn.ghost { background: var(--soft); color: var(--text); }
 .btn.danger { color: var(--up); padding: 0 12px; }
 .modal { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.42); display: flex; align-items: flex-end; justify-content: center; }
@@ -252,10 +256,11 @@ mark { background: #FFF1B8; color: inherit; border-radius: 2px; }
 }
 </style>
 </head>
-<body class="locked">
+<body class="locked" data-view="home">
 
 <header class="topbar">
   <div class="topbar-in">
+    <img class="mascot" alt="" hidden>
     <div class="brand">가계부</div>
     <nav class="tabs-top" aria-label="화면">
       <button data-tab="home" class="active" onclick="switchTab('home')">홈</button>
@@ -277,14 +282,15 @@ mark { background: #FFF1B8; color: inherit; border-radius: 2px; }
   <section id="view-home" class="view">
     <div class="cols home">
       <div class="col">
-        <div class="card">
+        <div class="card sum-card">
+          <img class="mascot big" alt="" hidden>
           <div class="sum-label" id="sumLabel"></div>
           <div class="sum-value" id="sumValue"></div>
           <div class="sum-cmp" id="sumCmp"></div>
           <div class="chart-box" style="height:128px;margin-top:14px"><canvas id="cumChart"></canvas></div>
           <div class="legend">
             <span><i style="background:var(--accent)"></i>이번 달</span>
-            <span><i style="background:#D1D6DB"></i>지난달</span>
+            <span><i style="background:#E2D3C2"></i>지난달</span>
           </div>
           <dl class="trio">
             <div><dt>수입</dt><dd id="triIncome"></dd></div>
@@ -341,7 +347,7 @@ mark { background: #FFF1B8; color: inherit; border-radius: 2px; }
         </div>
         <div class="fv-nums">
           <div>
-            <div class="fv-k"><i style="background:#333D4B"></i>고정</div>
+            <div class="fv-k"><i style="background:#8A5A44"></i>고정</div>
             <div class="fv-v" id="fvFixed"></div>
             <div class="fv-s" id="fvFixedSub"></div>
           </div>
@@ -351,7 +357,7 @@ mark { background: #FFF1B8; color: inherit; border-radius: 2px; }
             <div class="fv-s" id="fvVarSub"></div>
           </div>
         </div>
-        <div class="split"><span id="fvFixedBar" style="background:#333D4B"></span><span id="fvVarBar" style="background:var(--accent)"></span></div>
+        <div class="split"><span id="fvFixedBar" style="background:#8A5A44"></span><span id="fvVarBar" style="background:var(--accent)"></span></div>
         <div id="fvBreakdown"></div>
       </div>
       <div class="col">
@@ -512,8 +518,8 @@ const INCOME_ICON = { '급여': 'briefcase', '부수입': 'briefcase', '포인�
 const SAVINGS_ICON = { '투자': 'trend', '주택청약': 'home', '저축': 'coins' };
 const FALLBACK_COLORS = ['#3B7DED', '#14A89A', '#F0A21E', '#8468E8', '#EC5B5B', '#3AA0DC', '#F27F3D', '#4E9A64'];
 function catMeta(d) {
-  if (d.type === 'income') return { icon: INCOME_ICON[d.category] || 'arrowIn', color: '#2B6DE8' };
-  if (d.type === 'savings') return { icon: SAVINGS_ICON[d.category] || 'coins', color: '#0E9F6E' };
+  if (d.type === 'income') return { icon: INCOME_ICON[d.category] || 'arrowIn', color: '#E0577F' };
+  if (d.type === 'savings') return { icon: SAVINGS_ICON[d.category] || 'coins', color: '#2E9C8F' };
   return expMeta(d.category);
 }
 function expMeta(name) {
@@ -652,14 +658,14 @@ function render() {
 
 function killChart(k) { if (charts[k]) { charts[k].destroy(); delete charts[k]; } }
 const TOOLTIP = {
-  backgroundColor: '#191F28', titleColor: '#fff', bodyColor: '#fff', padding: 10, cornerRadius: 8,
+  backgroundColor: '#3B2A22', titleColor: '#fff', bodyColor: '#fff', padding: 10, cornerRadius: 8,
   displayColors: false, titleFont: { weight: '600', size: 12 }, bodyFont: { size: 12 }
 };
 function chartDefaults() {
   if (!window.Chart || chartDefaults.done) return;
   Chart.defaults.font.family = "'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', sans-serif";
   Chart.defaults.font.size = 11;
-  Chart.defaults.color = '#8B95A1';
+  Chart.defaults.color = '#A99588';
   chartDefaults.done = true;
 }
 
@@ -736,7 +742,7 @@ function renderCatDonut(c, top, restAmt) {
   if (!window.Chart) return;
   chartDefaults();
   const slices = top.map(([n, v]) => ({ n, v, color: expMeta(n).color, cat: n }));
-  if (restAmt > 0) slices.push({ n: '그 외', v: restAmt, color: '#C9CFD6', cat: null });
+  if (restAmt > 0) slices.push({ n: '그 외', v: restAmt, color: '#E4D8CB', cat: null });
   charts.cat = new Chart(el('catChart'), {
     type: 'doughnut',
     data: {
@@ -774,7 +780,7 @@ function renderDayDetail(c) {
 }
 
 function dailyColors(c) {
-  return c.byDay.slice(1).map((v, i) => (i + 1 === homeDay ? '#2B6DE8' : '#C5D7F7'));
+  return c.byDay.slice(1).map((v, i) => (i + 1 === homeDay ? '#E0577F' : '#F7CBD6'));
 }
 
 function renderHomeCharts(c) {
@@ -798,9 +804,9 @@ function renderHomeCharts(c) {
     data: {
       labels,
       datasets: [
-        { label: '지난달', data: prv, borderColor: '#D1D6DB', borderWidth: 2, pointRadius: 0, pointHoverRadius: 3, tension: .25 },
-        { label: '이번 달', data: cur, borderColor: '#2B6DE8', backgroundColor: 'rgba(43,109,232,.08)', fill: true, borderWidth: 2.5,
-          pointRadius: labels.map((_, i) => (i === lastIdx && c.expense > 0 ? 4 : 0)), pointBackgroundColor: '#2B6DE8', pointBorderColor: '#fff', pointBorderWidth: 2,
+        { label: '지난달', data: prv, borderColor: '#E2D3C2', borderWidth: 2, pointRadius: 0, pointHoverRadius: 3, tension: .25 },
+        { label: '이번 달', data: cur, borderColor: '#E0577F', backgroundColor: 'rgba(224,87,127,.10)', fill: true, borderWidth: 2.5,
+          pointRadius: labels.map((_, i) => (i === lastIdx && c.expense > 0 ? 4 : 0)), pointBackgroundColor: '#E0577F', pointBorderColor: '#fff', pointBorderWidth: 2,
           pointHoverRadius: 4, tension: .25 }
       ]
     },
@@ -829,7 +835,7 @@ function renderHomeCharts(c) {
   // 일별 지출 막대
   charts.daily = new Chart(el('dailyChart'), {
     type: 'bar',
-    data: { labels, datasets: [{ data: c.byDay.slice(1), backgroundColor: dailyColors(c), borderRadius: 3, maxBarThickness: 14, hoverBackgroundColor: '#2B6DE8' }] },
+    data: { labels, datasets: [{ data: c.byDay.slice(1), backgroundColor: dailyColors(c), borderRadius: 3, maxBarThickness: 14, hoverBackgroundColor: '#E0577F' }] },
     options: {
       responsive: true, maintainAspectRatio: false, animation: { duration: 350 },
       onClick: (evt, els) => {
@@ -849,7 +855,7 @@ function renderHomeCharts(c) {
       scales: {
         x: { grid: { display: false }, border: { display: false },
           ticks: { autoSkip: false, maxRotation: 0, callback: (v, i) => ((i + 1) === 1 || (i + 1) % 5 === 0 ? i + 1 : '') } },
-        y: { beginAtZero: true, border: { display: false }, grid: { color: '#F0F2F4' },
+        y: { beginAtZero: true, border: { display: false }, grid: { color: '#F6ECDF' },
           ticks: { maxTicksLimit: 4, callback: v => (v === 0 ? '0' : man(v)) } }
       }
     }
@@ -868,7 +874,7 @@ const barLabels = {
     ctx.textAlign = 'center';
     meta.data.forEach((bar, i) => {
       if (!vals[i]) return;
-      ctx.fillStyle = chart.data.datasets[0].backgroundColor[i] === '#2B6DE8' ? '#2B6DE8' : '#8B95A1';
+      ctx.fillStyle = chart.data.datasets[0].backgroundColor[i] === '#E0577F' ? '#E0577F' : '#A99588';
       ctx.fillText(man(vals[i]), bar.x, bar.y - 7);
     });
     ctx.restore();
@@ -888,14 +894,14 @@ function renderAnalysis(c) {
   killChart('trend');
   if (window.Chart) {
     chartDefaults();
-    const colors = months.map((x, i) => (i === 5 ? '#2B6DE8' : '#D5DAE0'));
+    const colors = months.map((x, i) => (i === 5 ? '#E0577F' : '#EBDCCB'));
     charts.trend = new Chart(el('trendChart'), {
       type: 'bar',
       data: {
         labels: months.map(x => (x.m + 1) + '월'),
         datasets: [
           { data: months.map(x => x.v), backgroundColor: colors, borderRadius: 6, maxBarThickness: 40, order: 2 },
-          { type: 'line', data: months.map(() => (filled.length > 1 ? avg : null)), borderColor: '#B0B8C1', borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 0, order: 1 }
+          { type: 'line', data: months.map(() => (filled.length > 1 ? avg : null)), borderColor: '#CDBBAC', borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 0, order: 1 }
         ]
       },
       plugins: [barLabels],
@@ -1097,6 +1103,7 @@ function onSearch(val) {
 function switchTab(v, keepScroll) {
   if (!['home', 'analysis', 'tx'].includes(v)) v = 'home';
   currentTab = v;
+  document.body.dataset.view = v;
   document.querySelectorAll('.view').forEach(s => { s.hidden = s.id !== 'view-' + v; });
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === v));
   try { history.replaceState(null, '', '#' + v); } catch (e) {}
@@ -1139,6 +1146,29 @@ async function loadData() {
   return res.json();
 }
 
+// 테마 캐릭터 그림: 비공개 저장소에만 있고(토큰 필요), 한 번 받으면 이 기기에 저장해 둔다
+const MASCOT_KEY = 'ft_mascot_hobbang_v1';
+async function loadMascot() {
+  try {
+    let src = localStorage.getItem(MASCOT_KEY);
+    if (!src) {
+      const res = await fetch('https://api.github.com/repos/' + DATA_REPO + '/contents/assets/hobbang.png?ref=main', {
+        headers: { 'Authorization': 'Bearer ' + getToken(), 'Accept': 'application/vnd.github.raw+json' }
+      });
+      if (!res.ok) return;
+      const blob = await res.blob();
+      src = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
+      src = src.replace(/^data:[^;]*;/, 'data:image/png;');
+      try { localStorage.setItem(MASCOT_KEY, src); } catch (e) {}
+    }
+    document.querySelectorAll('img.mascot').forEach(i => { i.src = src; i.hidden = false; });
+  } catch (e) {}
+}
+function hideMascot() {
+  localStorage.removeItem(MASCOT_KEY);
+  document.querySelectorAll('img.mascot').forEach(i => { i.hidden = true; i.removeAttribute('src'); });
+}
+
 function showApp(on) {
   el('lockScreen').hidden = on;
   el('appContent').hidden = !on;
@@ -1165,6 +1195,7 @@ async function initApp() {
     }
     showApp(true);
     render();
+    loadMascot();
   } catch (e) {
     showApp(false);
     el('lockMsg').textContent = '데이터를 불러오지 못했습니다 (' + e.message + '). 토큰 권한(finance-data / Contents 읽기)을 확인하세요.';
@@ -1190,6 +1221,7 @@ function deleteToken() {
   el('tokenInput').value = '';
   el('tokenStatus').textContent = '토큰을 삭제했습니다.';
   data = []; adviceObj = null;
+  hideMascot();
   initApp();
 }
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeTokenModal(); });
@@ -1200,6 +1232,7 @@ document.querySelectorAll('[data-icon]').forEach(n => { n.insertAdjacentHTML('af
   const h = location.hash.slice(1);
   if (['home', 'analysis', 'tx'].includes(h)) {
     currentTab = h;
+    document.body.dataset.view = h;
     document.querySelectorAll('.view').forEach(s => { s.hidden = s.id !== 'view-' + h; });
     document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === h));
   }
