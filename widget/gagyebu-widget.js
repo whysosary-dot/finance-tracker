@@ -14,6 +14,7 @@ const DATA_URL = 'https://api.github.com/repos/whysosary-dot/finance-data/conten
 const SITE_URL = 'https://whysosary-dot.github.io/finance-tracker/';
 const KEY = 'ft_github_pat';
 const RESET_TOKEN = false;
+const VERSION = '2026-12-06.3';
 
 // 캐릭터 테마 이미지는 비공개 finance-data 저장소 assets/ 에만 있다 (개인용). 한 번 받으면 기기에 캐시.
 const ASSET_URL = 'https://api.github.com/repos/whysosary-dot/finance-data/contents/assets/';
@@ -474,15 +475,15 @@ if (config.runsInWidget) {
 } else {
   const tp = new Alert();
   tp.title = '테마';
-  tp.message = '고른 테마가 홈 화면 위젯에도 적용됩니다.';
+  tp.message = '고른 테마가 홈 화면 위젯에도 적용됩니다.\n(버전 ' + VERSION + ')';
   THEME_NAMES.forEach(([, label]) => tp.addAction(label));
-  const th = THEME_NAMES[Math.max(0, await tp.presentSheet())][0];
+  const th = THEME_NAMES[Math.max(0, await tp.presentAlert())][0];
   Keychain.set(THEME_KEY, th);
   applyTheme(th);
   const pick = new Alert();
   pick.title = '미리보기 크기';
   ['작게', '중간', '크게'].forEach(x => pick.addAction(x));
-  const fam = ['small', 'medium', 'large'][Math.max(0, await pick.presentSheet())];
+  const fam = ['small', 'medium', 'large'][Math.max(0, await pick.presentAlert())];
   const widget = await makeWidget(fam);
   if (fam === 'small') await widget.presentSmall();
   else if (fam === 'large') await widget.presentLarge();
