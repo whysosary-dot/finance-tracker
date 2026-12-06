@@ -3,6 +3,8 @@
 //       홈 화면에 Scriptable 위젯(작게/중간/크게)을 추가해 이 스크립트를 선택한다.
 // 토큰은 이 기기의 키체인에만 저장된다. 토큰을 지우려면 아래 RESET_TOKEN 을 true 로 바꿔 한 번 실행.
 //
+// 테마: 앱에서 실행할 때 기본/쿠로미 중 고르면 위젯에도 적용 (위젯 Parameter 에 kuromi/basic 을 쓰면 그 위젯만 따로 지정)
+//
 // 작게: 이번 달 지출 + 일별 지출 막대
 // 중간: 이번 달 지출 + 누적 지출 추이(지난달 비교) + 카테고리 도넛
 // 크게: 중간 + 일별 지출 막대 + 카테고리 순위
@@ -12,23 +14,43 @@ const SITE_URL = 'https://whysosary-dot.github.io/finance-tracker/';
 const KEY = 'ft_github_pat';
 const RESET_TOKEN = false;
 
+// 쿠로미 테마 이미지는 비공개 finance-data 저장소에만 있다 (개인용). 한 번 받으면 기기에 캐시.
+const KUROMI_URL = 'https://api.github.com/repos/whysosary-dot/finance-data/contents/assets/kuromi.png?ref=main';
+const THEME_KEY = 'ft_widget_theme';
+
 const DARK = Device.isUsingDarkAppearance();
-const HEX = {
-  ink: DARK ? '#F2F4F6' : '#191F28',
-  sub: DARK ? '#9AA4B0' : '#6B7684',
-  track: DARK ? '#2C3138' : '#EEF0F3',
-  prev: DARK ? '#4A515B' : '#D1D6DB',
-  barSoft: DARK ? '#2E4A7A' : '#C5D7F7',
-  accent: '#2B6DE8',
-  up: '#E5484D'
+// 테마: [라이트, 다크]
+const THEMES = {
+  basic: {
+    bg: ['#FFFFFF', '#17191C'],
+    ink: ['#191F28', '#F2F4F6'], sub: ['#6B7684', '#9AA4B0'],
+    track: ['#EEF0F3', '#2C3138'], prev: ['#D1D6DB', '#4A515B'],
+    barSoft: ['#C5D7F7', '#2E4A7A'], accent: ['#2B6DE8', '#2B6DE8'], up: ['#E5484D', '#E5484D'],
+    rest: ['#C9CFD6', '#4A515B']
+  },
+  kuromi: {
+    bg: ['#FBF4F9', '#211B29'],
+    ink: ['#2E2436', '#F7EEF8'], sub: ['#8E7D9C', '#AC9BBB'],
+    track: ['#EFE4F1', '#322A3C'], prev: ['#DACBE3', '#54485F'],
+    barSoft: ['#E3C9EE', '#5A4373'], accent: ['#8F5BD6', '#C298F5'], up: ['#E0508E', '#FF7FB0'],
+    rest: ['#D9CEE0', '#4F4559'],
+    badge: ['#F6DDEB', '#EBDDF6'],
+    cats: ['#8F5BD6', '#F07EB2', '#5E4B7A', '#C9A3F2', '#E0508E', '#7F8BE0', '#F6B4D2', '#A983C9', '#B0A4BC']
+  }
 };
-const C = {
-  bg: Color.dynamic(new Color('#FFFFFF'), new Color('#17191C')),
-  ink: new Color(HEX.ink),
-  sub: new Color(HEX.sub),
-  accent: new Color(HEX.accent),
-  up: new Color(HEX.up)
-};
+let THEME = 'basic', T, HEX, C, REST_COLOR;
+function applyTheme(name) {
+  THEME = THEMES[name] ? name : 'basic';
+  T = THEMES[THEME];
+  const pick = k => T[k][DARK ? 1 : 0];
+  HEX = { ink: pick('ink'), sub: pick('sub'), track: pick('track'), prev: pick('prev'), barSoft: pick('barSoft'), accent: pick('accent'), up: pick('up') };
+  C = {
+    bg: Color.dynamic(new Color(T.bg[0]), new Color(T.bg[1])),
+    ink: new Color(HEX.ink), sub: new Color(HEX.sub), accent: new Color(HEX.accent), up: new Color(HEX.up)
+  };
+  REST_COLOR = pick('rest');
+}
+applyTheme('basic');
 const CAT_COLOR = {
   '식비': '#3B7DED', '카페/음료': '#A9743A', '육아용품': '#E8669B', '생활용품': '#14A89A',
   '주방용품': '#2FA4C4', '의료/건강': '#EC5B5B', '교통비': '#8468E8', '보험료': '#4E9A64',
@@ -37,8 +59,8 @@ const CAT_COLOR = {
   '미용/뷰티': '#D9739B', '전자제품': '#5E6E82', '가전/가구': '#5E6E82', '교육': '#7A9B2E',
   '반려동물': '#D97757', '기부': '#E0565B', '기타지출': '#9AA4B0'
 };
-const REST_COLOR = DARK ? '#4A515B' : '#C9CFD6';
-const catColor = n => CAT_COLOR[n] || '#8B95A1';
+// 쿠로미 테마는 카테고리 이름 대신 순위대로 보라·핑크 팔레트를 쓴다
+const catColor = (n, i) => T.cats ? T.cats[i % T.cats.length] : (CAT_COLOR[n] || '#8B95A1');
 
 const pad = n => String(n).padStart(2, '0');
 const won = n => Math.abs(Math.round(n)).toLocaleString('ko-KR') + '원';
@@ -74,6 +96,21 @@ async function loadData(token) {
   const j = await req.loadJSON();
   if (!j || !Array.isArray(j.finance)) throw new Error('데이터를 읽지 못했습니다');
   return j.finance;
+}
+
+async function loadKuromi(token) {
+  const fm = FileManager.local();
+  const path = fm.joinPath(fm.documentsDirectory(), 'gagyebu-kuromi.png');
+  if (fm.fileExists(path)) return fm.readImage(path);
+  try {
+    const req = new Request(KUROMI_URL);
+    req.headers = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github.raw+json' };
+    const img = await req.loadImage();
+    fm.writeImage(path, img);
+    return img;
+  } catch (e) {
+    return null;
+  }
 }
 
 function summarize(data, now) {
@@ -186,28 +223,43 @@ function drawCumulative(s, w, h) {
 }
 
 function donutSlices(s, n) {
-  const top = s.cats.slice(0, n).map(([name, v]) => ({ name, v, hex: catColor(name) }));
+  const top = s.cats.slice(0, n).map(([name, v], i) => ({ name, v, hex: catColor(name, i) }));
   const rest = s.cats.slice(n).reduce((a, x) => a + x[1], 0);
   if (rest > 0) top.push({ name: '그 외', v: rest, hex: REST_COLOR });
   return top;
 }
 
-// 카테고리 도넛
-function drawDonut(slices, total, size, thick) {
+// 동그란 배지 안에 그림 (쿠로미)
+function paintBadge(ctx, icon, cx, cy, r) {
+  ctx.setFillColor(new Color(T.badge[DARK ? 1 : 0]));
+  ctx.fillEllipse(new Rect(cx - r, cy - r, r * 2, r * 2));
+  const s = r * 1.62;
+  ctx.drawImageInRect(icon, new Rect(cx - s / 2, cy - s / 2 + r * 0.06, s, s));
+}
+
+function drawBadge(icon, size) {
+  const ctx = canvas(size, size);
+  paintBadge(ctx, icon, size / 2, size / 2, size / 2);
+  return ctx.getImage();
+}
+
+// 카테고리 도넛 (icon 이 있으면 가운데에 배지)
+function drawDonut(slices, total, size, thick, icon) {
   const ctx = canvas(size, size);
   const cx = size / 2, cy = size / 2, ro = size / 2 - 1, ri = ro - thick;
   if (total <= 0) {
     ring(ctx, cx, cy, ro, ri, 0, Math.PI * 2, HEX.track);
-    return ctx.getImage();
+  } else {
+    let a = -Math.PI / 2;
+    const gap = slices.length > 1 ? 0.035 : 0;
+    slices.forEach(sl => {
+      const span = sl.v / total * Math.PI * 2;
+      const g = span > gap * 3 ? gap : 0;
+      ring(ctx, cx, cy, ro, ri, a + g / 2, a + span - g / 2, sl.hex);
+      a += span;
+    });
   }
-  let a = -Math.PI / 2;
-  const gap = slices.length > 1 ? 0.035 : 0;
-  slices.forEach(sl => {
-    const span = sl.v / total * Math.PI * 2;
-    const g = span > gap * 3 ? gap : 0;
-    ring(ctx, cx, cy, ro, ri, a + g / 2, a + span - g / 2, sl.hex);
-    a += span;
-  });
+  if (icon) paintBadge(ctx, icon, cx, cy, ri - 2.5);
   return ctx.getImage();
 }
 
@@ -242,10 +294,14 @@ function text(parent, str, font, color, scale) {
   return t;
 }
 
-function header(parent, s, bigSize) {
+function header(parent, s, bigSize, icon) {
   let r = row(parent);
   text(r, s.month + '월 지출', Font.mediumSystemFont(12), C.sub);
   r.addSpacer();
+  if (icon) {
+    const b = r.addImage(drawBadge(icon, 34));
+    b.imageSize = new Size(34, 34);
+  }
   parent.addSpacer(1);
   r = row(parent);
   text(r, won(s.total), Font.boldSystemFont(bigSize), C.ink, 0.6);
@@ -283,8 +339,8 @@ function legend(parent, slices, total, withAmount) {
   });
 }
 
-function smallWidget(w, s) {
-  header(w, s, 20);
+function smallWidget(w, s, icon) {
+  header(w, s, 20, icon);
   w.addSpacer();
   image(w, drawDailyBars(s, 128, 42), 128, 42);
   w.addSpacer(6);
@@ -295,7 +351,7 @@ function smallWidget(w, s) {
   r.addSpacer();
 }
 
-function topSection(w, s) {
+function topSection(w, s, icon) {
   const top = w.addStack();
   top.layoutHorizontally();
 
@@ -322,21 +378,22 @@ function topSection(w, s) {
   right.layoutHorizontally();
   right.centerAlignContent();
   const slices = donutSlices(s, 4);
-  const donut = right.addImage(drawDonut(slices, s.total, 64, 11));
-  donut.imageSize = new Size(64, 64);
-  right.addSpacer(8);
+  const ds = icon ? 70 : 64;
+  const donut = right.addImage(drawDonut(slices, s.total, ds, icon ? 9 : 11, icon));
+  donut.imageSize = new Size(ds, ds);
+  right.addSpacer(icon ? 6 : 8);
   const lgBox = right.addStack();
   lgBox.layoutVertically();
   if (slices.length) legend(lgBox, slices, s.total, false);
   else text(lgBox, '내역 없음', Font.systemFont(11), C.sub);
 }
 
-function mediumWidget(w, s) {
-  topSection(w, s);
+function mediumWidget(w, s, icon) {
+  topSection(w, s, icon);
 }
 
-function largeWidget(w, s) {
-  topSection(w, s);
+function largeWidget(w, s, icon) {
+  topSection(w, s, icon);
   w.addSpacer(14);
   const h1 = row(w);
   text(h1, '일별 지출', Font.semiboldSystemFont(12), C.ink);
@@ -355,14 +412,14 @@ function largeWidget(w, s) {
   w.addSpacer();
 }
 
-function buildWidget(s, family) {
+function buildWidget(s, family, icon) {
   const w = new ListWidget();
   w.backgroundColor = C.bg;
   w.setPadding(15, 16, 15, 16);
   w.url = SITE_URL;
-  if (family === 'large' || family === 'extraLarge') largeWidget(w, s);
-  else if (family === 'medium') mediumWidget(w, s);
-  else smallWidget(w, s);
+  if (family === 'large' || family === 'extraLarge') largeWidget(w, s, icon);
+  else if (family === 'medium') mediumWidget(w, s, icon);
+  else smallWidget(w, s, icon);
   w.refreshAfterDate = new Date(Date.now() + 30 * 60 * 1000);
   return w;
 }
@@ -383,16 +440,34 @@ async function makeWidget(fam) {
   try {
     const token = await getToken();
     if (!token) return messageWidget('Scriptable 앱에서 이 스크립트를 한 번 실행해 토큰을 등록하세요.');
-    return buildWidget(summarize(await loadData(token)), fam);
+    const icon = THEME === 'kuromi' ? await loadKuromi(token) : null;
+    return buildWidget(summarize(await loadData(token)), fam, icon);
   } catch (e) {
     return messageWidget('불러오기 실패: ' + e.message);
   }
 }
 
 // ===== RUN =====
+// 테마: 위젯 Parameter('kuromi'/'쿠로미'/'basic'/'기본')가 있으면 그것, 없으면 앱에서 마지막으로 고른 테마
+function themeFromParam(p) {
+  p = String(p || '').trim().toLowerCase();
+  if (p === 'kuromi' || p === '쿠로미') return 'kuromi';
+  if (p === 'basic' || p === '기본') return 'basic';
+  return null;
+}
+const savedTheme = Keychain.contains(THEME_KEY) ? Keychain.get(THEME_KEY) : 'basic';
 if (config.runsInWidget) {
+  applyTheme(themeFromParam(args.widgetParameter) || savedTheme);
   Script.setWidget(await makeWidget(config.widgetFamily || 'small'));
 } else {
+  const tp = new Alert();
+  tp.title = '테마';
+  tp.message = '고른 테마가 홈 화면 위젯에도 적용됩니다.';
+  tp.addAction('기본');
+  tp.addAction('쿠로미');
+  const th = ['basic', 'kuromi'][Math.max(0, await tp.presentSheet())];
+  Keychain.set(THEME_KEY, th);
+  applyTheme(th);
   const pick = new Alert();
   pick.title = '미리보기 크기';
   ['작게', '중간', '크게'].forEach(x => pick.addAction(x));
