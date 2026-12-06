@@ -3,7 +3,8 @@
 //       홈 화면에 Scriptable 위젯(작게/중간/크게)을 추가해 이 스크립트를 선택한다.
 // 토큰은 이 기기의 키체인에만 저장된다. 토큰을 지우려면 아래 RESET_TOKEN 을 true 로 바꿔 한 번 실행.
 //
-// 테마: 앱에서 실행할 때 기본/쿠로미 중 고르면 위젯에도 적용 (위젯 Parameter 에 kuromi/basic 을 쓰면 그 위젯만 따로 지정)
+// 테마: 앱에서 실행할 때 기본/쿠로미/아기호빵맨 중 고르면 위젯에도 적용
+//       (위젯 Parameter 에 basic/kuromi/hobbang 또는 기본/쿠로미/아기호빵맨 을 쓰면 그 위젯만 따로 지정)
 //
 // 작게: 이번 달 지출 + 일별 지출 막대
 // 중간: 이번 달 지출 + 누적 지출 추이(지난달 비교) + 카테고리 도넛
@@ -14,8 +15,8 @@ const SITE_URL = 'https://whysosary-dot.github.io/finance-tracker/';
 const KEY = 'ft_github_pat';
 const RESET_TOKEN = false;
 
-// 쿠로미 테마 이미지는 비공개 finance-data 저장소에만 있다 (개인용). 한 번 받으면 기기에 캐시.
-const KUROMI_URL = 'https://api.github.com/repos/whysosary-dot/finance-data/contents/assets/kuromi.png?ref=main';
+// 캐릭터 테마 이미지는 비공개 finance-data 저장소 assets/ 에만 있다 (개인용). 한 번 받으면 기기에 캐시.
+const ASSET_URL = 'https://api.github.com/repos/whysosary-dot/finance-data/contents/assets/';
 const THEME_KEY = 'ft_widget_theme';
 
 const DARK = Device.isUsingDarkAppearance();
@@ -34,10 +35,20 @@ const THEMES = {
     track: ['#EFE4F1', '#322A3C'], prev: ['#DACBE3', '#54485F'],
     barSoft: ['#E3C9EE', '#5A4373'], accent: ['#8F5BD6', '#C298F5'], up: ['#E0508E', '#FF7FB0'],
     rest: ['#D9CEE0', '#4F4559'],
-    badge: ['#F6DDEB', '#EBDDF6'],
+    badge: ['#F6DDEB', '#EBDDF6'], icon: 'kuromi.png', iconScale: 1.62, iconDy: 0.06,
     cats: ['#8F5BD6', '#F07EB2', '#5E4B7A', '#C9A3F2', '#E0508E', '#7F8BE0', '#F6B4D2', '#A983C9', '#B0A4BC']
+  },
+  hobbang: {
+    bg: ['#FFF8EC', '#2A211C'],
+    ink: ['#3B2A22', '#FBF1E8'], sub: ['#9A8577', '#B8A595'],
+    track: ['#F3E8DA', '#3A2F28'], prev: ['#E2D3C2', '#5C4E44'],
+    barSoft: ['#F7CBD6', '#7A4B57'], accent: ['#E0677F', '#F59AAE'], up: ['#D9483B', '#FF7A6B'],
+    rest: ['#E4D8CB', '#5A4C42'],
+    badge: ['#FBE7A6', '#F3DB8A'], icon: 'hobbang.png', iconScale: 1.82, iconDy: 0,
+    cats: ['#E8604C', '#F29CB4', '#E5B84B', '#A8735A', '#7FC4BC', '#B98AA0', '#F4B48E', '#F3DB8A', '#CDB89C']
   }
 };
+const THEME_NAMES = [['basic', '기본'], ['kuromi', '쿠로미'], ['hobbang', '아기호빵맨']];
 let THEME = 'basic', T, HEX, C, REST_COLOR;
 function applyTheme(name) {
   THEME = THEMES[name] ? name : 'basic';
@@ -98,12 +109,13 @@ async function loadData(token) {
   return j.finance;
 }
 
-async function loadKuromi(token) {
+async function loadIcon(token) {
+  if (!T.icon) return null;
   const fm = FileManager.local();
-  const path = fm.joinPath(fm.documentsDirectory(), 'gagyebu-kuromi.png');
+  const path = fm.joinPath(fm.documentsDirectory(), 'gagyebu-' + T.icon);
   if (fm.fileExists(path)) return fm.readImage(path);
   try {
-    const req = new Request(KUROMI_URL);
+    const req = new Request(ASSET_URL + T.icon + '?ref=main');
     req.headers = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github.raw+json' };
     const img = await req.loadImage();
     fm.writeImage(path, img);
@@ -229,12 +241,12 @@ function donutSlices(s, n) {
   return top;
 }
 
-// 동그란 배지 안에 그림 (쿠로미)
+// 동그란 배지 안에 캐릭터 그림
 function paintBadge(ctx, icon, cx, cy, r) {
   ctx.setFillColor(new Color(T.badge[DARK ? 1 : 0]));
   ctx.fillEllipse(new Rect(cx - r, cy - r, r * 2, r * 2));
-  const s = r * 1.62;
-  ctx.drawImageInRect(icon, new Rect(cx - s / 2, cy - s / 2 + r * 0.06, s, s));
+  const s = r * T.iconScale;
+  ctx.drawImageInRect(icon, new Rect(cx - s / 2, cy - s / 2 + r * T.iconDy, s, s));
 }
 
 function drawBadge(icon, size) {
@@ -440,7 +452,7 @@ async function makeWidget(fam) {
   try {
     const token = await getToken();
     if (!token) return messageWidget('Scriptable 앱에서 이 스크립트를 한 번 실행해 토큰을 등록하세요.');
-    const icon = THEME === 'kuromi' ? await loadKuromi(token) : null;
+    const icon = await loadIcon(token);
     return buildWidget(summarize(await loadData(token)), fam, icon);
   } catch (e) {
     return messageWidget('불러오기 실패: ' + e.message);
@@ -448,12 +460,12 @@ async function makeWidget(fam) {
 }
 
 // ===== RUN =====
-// 테마: 위젯 Parameter('kuromi'/'쿠로미'/'basic'/'기본')가 있으면 그것, 없으면 앱에서 마지막으로 고른 테마
+// 테마: 위젯 Parameter 가 있으면 그것, 없으면 앱에서 마지막으로 고른 테마
 function themeFromParam(p) {
-  p = String(p || '').trim().toLowerCase();
-  if (p === 'kuromi' || p === '쿠로미') return 'kuromi';
-  if (p === 'basic' || p === '기본') return 'basic';
-  return null;
+  p = String(p || '').trim().toLowerCase().replace(/\s/g, '');
+  if (p === '호빵맨') p = '아기호빵맨';
+  const hit = THEME_NAMES.find(([k, label]) => p === k || p === label);
+  return hit ? hit[0] : null;
 }
 const savedTheme = Keychain.contains(THEME_KEY) ? Keychain.get(THEME_KEY) : 'basic';
 if (config.runsInWidget) {
@@ -463,9 +475,8 @@ if (config.runsInWidget) {
   const tp = new Alert();
   tp.title = '테마';
   tp.message = '고른 테마가 홈 화면 위젯에도 적용됩니다.';
-  tp.addAction('기본');
-  tp.addAction('쿠로미');
-  const th = ['basic', 'kuromi'][Math.max(0, await tp.presentSheet())];
+  THEME_NAMES.forEach(([, label]) => tp.addAction(label));
+  const th = THEME_NAMES[Math.max(0, await tp.presentSheet())][0];
   Keychain.set(THEME_KEY, th);
   applyTheme(th);
   const pick = new Alert();
