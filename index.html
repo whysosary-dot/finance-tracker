@@ -1253,8 +1253,8 @@ async function loadData() {
 }
 
 // 테마 캐릭터 그림: 비공개 저장소에만 있고(토큰 필요), 한 번 받으면 이 기기에 저장해 둔다
-const MASCOT_KEY = 'ft_mascot_twins_v1';
-try { localStorage.removeItem('ft_mascot_hobbang_v1'); } catch (e) {}
+const MASCOT_KEY = 'ft_mascot_twins_v2';
+try { localStorage.removeItem('ft_mascot_hobbang_v1'); localStorage.removeItem('ft_mascot_twins_v1'); } catch (e) {}
 async function loadMascot() {
   try {
     let src = localStorage.getItem(MASCOT_KEY);
