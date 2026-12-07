@@ -150,6 +150,8 @@ mark { background: #FFF1B8; color: inherit; border-radius: 2px; }
 .seg button.active { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .chips:empty { display: none; }
+.back-link { display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 12px 0 6px; margin: -4px 0 10px -4px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--sub); }
+.back-link:hover { background: var(--soft); color: var(--ink); }
 .chip { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 8px 0 12px; border-radius: 15px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 500; }
 .tx-summary { font-size: 13px; color: var(--faint); margin: 14px 0 6px; }
 
@@ -480,6 +482,7 @@ body {
       </div>
       <div class="col">
         <div class="card">
+          <button class="back-link" id="txBack" hidden onclick="history.back()"><span data-icon="chevL" data-size="18"></span>카테고리로 돌아가기</button>
           <div class="search">
             <span data-icon="search" data-size="18"></span>
             <input type="search" id="searchInput" placeholder="내역, 카테고리 검색" oninput="onSearch(this.value)" autocomplete="off">
@@ -1227,22 +1230,55 @@ function onSearch(val) {
   currentSearch = val.trim().toLowerCase();
   renderTx(monthCtx());
 }
-function switchTab(v, keepScroll) {
-  if (!['home', 'analysis', 'tx'].includes(v)) v = 'home';
+// 화면 상태를 브라우저 기록에 남겨 뒤로가기로 되돌아올 수 있게 한다
+function navState() {
+  return { tab: currentTab, cat: currentCat, filter: currentFilter, day: currentDay, expanded: catExpanded, y: Math.round(window.scrollY) };
+}
+function showTab(v) {
   currentTab = v;
   document.body.dataset.view = v;
   document.querySelectorAll('.view').forEach(s => { s.hidden = s.id !== 'view-' + v; });
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === v));
-  try { history.replaceState(null, '', '#' + v); } catch (e) {}
+}
+function syncBackLink() {
+  const st = history.state;
+  el('txBack').hidden = !(st && st.fromCat && currentTab === 'tx');
+}
+function switchTab(v, keepScroll, push) {
+  if (!['home', 'analysis', 'tx'].includes(v)) v = 'home';
+  try {
+    if (push) {
+      showTab(v);   // 떠나는 화면 상태는 호출한 쪽이 상태를 바꾸기 전에 저장해 둔다
+      history.pushState(Object.assign(navState(), push), '', '#' + v);
+    } else {
+      showTab(v);
+      history.replaceState(navState(), '', '#' + v);
+    }
+  } catch (e) { showTab(v); }
   render();
+  syncBackLink();
   if (!keepScroll) window.scrollTo({ top: 0 });
 }
+window.addEventListener('popstate', ev => {
+  const st = ev.state;
+  if (!st || !st.tab) { const h = location.hash.slice(1); showTab(['home', 'analysis', 'tx'].includes(h) ? h : 'home'); render(); syncBackLink(); return; }
+  currentCat = st.cat || null;
+  currentFilter = st.filter || 'all';
+  currentDay = st.day || null;
+  catExpanded = !!st.expanded;
+  document.querySelectorAll('#segFilter button').forEach(b => b.classList.toggle('active', b.dataset.filter === currentFilter));
+  showTab(st.tab);
+  render();
+  syncBackLink();
+  requestAnimationFrame(() => window.scrollTo({ top: st.y || 0 }));
+});
 document.addEventListener('click', ev => {
   const cat = ev.target.closest('[data-cat]');
   if (cat) {
+    try { history.replaceState(navState(), '', '#' + currentTab); } catch (e) {}
     currentCat = cat.dataset.cat; currentDay = null; currentFilter = 'expense';
     document.querySelectorAll('#segFilter button').forEach(b => b.classList.toggle('active', b.dataset.filter === 'expense'));
-    switchTab('tx');
+    switchTab('tx', false, { fromCat: true });
     return;
   }
   const day = ev.target.closest('[data-day]');
