@@ -14,7 +14,7 @@ const DATA_URL = 'https://api.github.com/repos/whysosary-dot/finance-data/conten
 const SITE_URL = 'https://whysosary-dot.github.io/finance-tracker/';
 const KEY = 'ft_github_pat';
 const RESET_TOKEN = false;
-const VERSION = '2026-12-08.5';
+const VERSION = '2026-12-08.6';
 
 // 캐릭터 테마 이미지는 비공개 finance-data 저장소 assets/ 에만 있다 (개인용). 한 번 받으면 기기에 캐시.
 const ASSET_URL = 'https://api.github.com/repos/whysosary-dot/finance-data/contents/assets/';
@@ -210,7 +210,11 @@ function drawShareBar(s, cats, w, h) {
   const ctx = canvas(w, h);
   const total = cats.reduce((a, c) => a + c[1], 0);
   if (total <= 0) {
-    // 지출 없는 날: '그 외' 색 막대와 헷갈리지 않게 가는 점선으로 (일별 막대의 빈 날과 같은 모양)
+    // 지출 없는 날: '그 외' 색과 헷갈리지 않게 하얀 막대. 다크 모드에서는 흰색이 너무 튀어 가는 점선으로
+    if (!DARK) {
+      fillRound(ctx, 0, 0, w, h, h / 2, '#FFFFFF');
+      return ctx.getImage();
+    }
     const dw = 5, dg = 3, dh = 3;
     for (let x = 0; x + dw <= w; x += dw + dg) fillRound(ctx, x, (h - dh) / 2, dw, dh, 1.5, HEX.track);
     return ctx.getImage();
