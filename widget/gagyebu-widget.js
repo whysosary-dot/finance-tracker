@@ -14,7 +14,7 @@ const DATA_URL = 'https://api.github.com/repos/whysosary-dot/finance-data/conten
 const SITE_URL = 'https://whysosary-dot.github.io/finance-tracker/';
 const KEY = 'ft_github_pat';
 const RESET_TOKEN = false;
-const VERSION = '2026-12-06.3';
+const VERSION = '2026-12-08.1';
 
 // 캐릭터 테마 이미지는 비공개 finance-data 저장소 assets/ 에만 있다 (개인용). 한 번 받으면 기기에 캐시.
 const ASSET_URL = 'https://api.github.com/repos/whysosary-dot/finance-data/contents/assets/';
@@ -147,6 +147,8 @@ function summarize(data, now) {
   return {
     month: m + 1, today: d, dim, prevDim, byDay, prevByDay,
     total, todayAmt: byDay[d],
+    // 위젯은 실시간이 아니라(가계부는 매일 밤 반영) 오늘 대신 어제를 보여준다. 1일이면 지난달 말일
+    yesterdayAmt: d > 1 ? byDay[d - 1] : prevByDay[prevDim],
     hasPrev: prev.length > 0,
     diff: total - prevSame,
     cats: Object.entries(cats).sort((a, b) => b[1] - a[1])
@@ -170,7 +172,7 @@ function fillRound(ctx, x, y, w, h, r, hex) {
   ctx.fillPath();
 }
 
-// 일별 지출 막대 (오늘 막대 강조)
+// 일별 지출 막대 (어제 막대 강조)
 function drawDailyBars(s, w, h) {
   const ctx = canvas(w, h);
   const gap = s.dim > 28 ? 2 : 3;
@@ -184,7 +186,7 @@ function drawDailyBars(s, w, h) {
       continue;
     }
     const bh = Math.max(3, v / max * h);
-    fillRound(ctx, x, h - bh, bw, bh, Math.min(2, bw / 2), d === s.today ? HEX.accent : HEX.barSoft);
+    fillRound(ctx, x, h - bh, bw, bh, Math.min(2, bw / 2), d === s.today - 1 ? HEX.accent : HEX.barSoft);
   }
   return ctx.getImage();
 }
@@ -358,9 +360,9 @@ function smallWidget(w, s, icon) {
   image(w, drawDailyBars(s, 128, 42), 128, 42);
   w.addSpacer(6);
   const r = row(w);
-  text(r, '오늘', Font.systemFont(11), C.sub);
+  text(r, '어제', Font.systemFont(11), C.sub);
   r.addSpacer(4);
-  text(r, won(s.todayAmt), Font.semiboldSystemFont(11), C.ink, 0.7);
+  text(r, won(s.yesterdayAmt), Font.semiboldSystemFont(11), C.ink, 0.7);
   r.addSpacer();
 }
 
@@ -411,7 +413,7 @@ function largeWidget(w, s, icon) {
   const h1 = row(w);
   text(h1, '일별 지출', Font.semiboldSystemFont(12), C.ink);
   h1.addSpacer();
-  text(h1, '오늘 ' + won(s.todayAmt), Font.systemFont(11), C.sub);
+  text(h1, '어제 ' + won(s.yesterdayAmt), Font.systemFont(11), C.sub);
   w.addSpacer(6);
   image(w, drawDailyBars(s, 306, 56), 306, 56);
   w.addSpacer(14);
