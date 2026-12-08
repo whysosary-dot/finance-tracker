@@ -14,7 +14,7 @@ const DATA_URL = 'https://api.github.com/repos/whysosary-dot/finance-data/conten
 const SITE_URL = 'https://whysosary-dot.github.io/finance-tracker/';
 const KEY = 'ft_github_pat';
 const RESET_TOKEN = false;
-const VERSION = '2026-12-08.3';
+const VERSION = '2026-12-08.4';
 
 // 캐릭터 테마 이미지는 비공개 finance-data 저장소 assets/ 에만 있다 (개인용). 한 번 받으면 기기에 캐시.
 const ASSET_URL = 'https://api.github.com/repos/whysosary-dot/finance-data/contents/assets/';
@@ -143,12 +143,19 @@ function summarize(data, now) {
   const cats = {};
   exp.forEach(x => { cats[x.category] = (cats[x.category] || 0) + x.amount; });
   const total = sum(exp);
+  const dayCats = (list, day) => {
+    const o = {};
+    list.forEach(x => { if (+x.date.slice(8, 10) === day) o[x.category] = (o[x.category] || 0) + x.amount; });
+    return Object.entries(o).sort((a, b) => b[1] - a[1]);
+  };
   const prevSame = prevByDay.slice(1, Math.min(d, prevDim) + 1).reduce((s, v) => s + v, 0);
   return {
     month: m + 1, today: d, dim, prevDim, byDay, prevByDay,
     total, todayAmt: byDay[d],
     // 가계부는 3시간마다 반영되므로 오늘 금액은 늦게 찰 수 있다 → 어제와 오늘을 함께 보여준다. 1일의 어제는 지난달 말일
     yesterdayAmt: d > 1 ? byDay[d - 1] : prevByDay[prevDim],
+    todayCats: dayCats(exp, d),
+    yesterdayCats: d > 1 ? dayCats(exp, d - 1) : dayCats(prev, prevDim),
     hasPrev: prev.length > 0,
     diff: total - prevSame,
     cats: Object.entries(cats).sort((a, b) => b[1] - a[1])
@@ -189,6 +196,44 @@ function drawDailyBars(s, w, h) {
     const bh = Math.max(3, v / max * h);
     fillRound(ctx, x, h - bh, bw, bh, Math.min(2, bw / 2), d === mark ? HEX.accent : HEX.barSoft);
   }
+  return ctx.getImage();
+}
+
+// 하루 지출의 카테고리 비중 (가로 누적 막대). 색은 아래 '많이 쓴 곳' 범례와 같은 색
+function dayCatColor(s, name) {
+  if (!T.cats) return CAT_COLOR[name] || REST_COLOR;
+  const i = s.cats.findIndex(c => c[0] === name);
+  return i >= 0 && i < 5 ? T.cats[i] : REST_COLOR;
+}
+
+function drawShareBar(s, cats, w, h) {
+  const ctx = canvas(w, h);
+  const total = cats.reduce((a, c) => a + c[1], 0);
+  if (total <= 0) {
+    fillRound(ctx, 0, 0, w, h, h / 2, HEX.track);
+    return ctx.getImage();
+  }
+  // 같은 색끼리 합치고, 너무 가는 조각(4% 미만)은 '그 외' 색으로 묶는다
+  const segs = [];
+  let small = 0;
+  cats.forEach(([name, v]) => {
+    if (v / total < 0.04) { small += v; return; }
+    const hex = dayCatColor(s, name);
+    const same = segs.find(g => g.hex === hex);
+    if (same) same.v += v; else segs.push({ hex, v });
+  });
+  if (small > 0) {
+    const rest = segs.find(g => g.hex === REST_COLOR);
+    if (rest) rest.v += small; else segs.push({ hex: REST_COLOR, v: small });
+  }
+  const gap = 1.5;
+  const usable = w - gap * (segs.length - 1);
+  let x = 0;
+  segs.forEach(g => {
+    const sw = g.v / total * usable;
+    fillRound(ctx, x, 0, sw, h, Math.min(h / 2, sw / 2), g.hex);
+    x += sw + gap;
+  });
   return ctx.getImage();
 }
 
@@ -418,17 +463,21 @@ function largeWidget(w, s, icon) {
   const h1 = row(w);
   text(h1, '일별 지출', Font.semiboldSystemFont(12), C.ink);
   h1.addSpacer();
-  // 어제 / 오늘을 두 줄로 (오른쪽 정렬)
+  // 어제 / 오늘을 두 줄로 (오른쪽 정렬) + 그날 쓴 카테고리 비중 막대
   const days = h1.addStack();
   days.layoutVertically();
   const d1 = row(days);
   d1.addSpacer();
   text(d1, '어제 ' + won(s.yesterdayAmt), Font.systemFont(11), C.sub);
-  days.addSpacer(1);
+  d1.addSpacer(8);
+  d1.addImage(drawShareBar(s, s.yesterdayCats, 104, 7)).imageSize = new Size(104, 7);
+  days.addSpacer(2);
   const d2 = row(days);
   d2.addSpacer();
   text(d2, '오늘 ', Font.systemFont(11), C.sub);
   text(d2, won(s.todayAmt), Font.semiboldSystemFont(11), C.ink);
+  d2.addSpacer(8);
+  d2.addImage(drawShareBar(s, s.todayCats, 104, 7)).imageSize = new Size(104, 7);
   w.addSpacer(6);
   image(w, drawDailyBars(s, 306, 50), 306, 50);
   w.addSpacer(12);
