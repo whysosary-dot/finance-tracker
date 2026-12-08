@@ -14,7 +14,7 @@ const DATA_URL = 'https://api.github.com/repos/whysosary-dot/finance-data/conten
 const SITE_URL = 'https://whysosary-dot.github.io/finance-tracker/';
 const KEY = 'ft_github_pat';
 const RESET_TOKEN = false;
-const VERSION = '2026-12-08.1';
+const VERSION = '2026-12-08.2';
 
 // 캐릭터 테마 이미지는 비공개 finance-data 저장소 assets/ 에만 있다 (개인용). 한 번 받으면 기기에 캐시.
 const ASSET_URL = 'https://api.github.com/repos/whysosary-dot/finance-data/contents/assets/';
@@ -147,7 +147,7 @@ function summarize(data, now) {
   return {
     month: m + 1, today: d, dim, prevDim, byDay, prevByDay,
     total, todayAmt: byDay[d],
-    // 위젯은 실시간이 아니라(가계부는 매일 밤 반영) 오늘 대신 어제를 보여준다. 1일이면 지난달 말일
+    // 가계부는 3시간마다 반영되므로 오늘 금액은 늦게 찰 수 있다 → 어제와 오늘을 함께 보여준다. 1일의 어제는 지난달 말일
     yesterdayAmt: d > 1 ? byDay[d - 1] : prevByDay[prevDim],
     hasPrev: prev.length > 0,
     diff: total - prevSame,
@@ -172,12 +172,13 @@ function fillRound(ctx, x, y, w, h, r, hex) {
   ctx.fillPath();
 }
 
-// 일별 지출 막대 (어제 막대 강조)
+// 일별 지출 막대 (오늘 막대 강조. 오늘 지출이 아직 없으면 어제 막대)
 function drawDailyBars(s, w, h) {
   const ctx = canvas(w, h);
   const gap = s.dim > 28 ? 2 : 3;
   const bw = (w - gap * (s.dim - 1)) / s.dim;
   const max = Math.max(1, ...s.byDay.slice(1));
+  const mark = s.todayAmt > 0 ? s.today : s.today - 1;
   for (let d = 1; d <= s.dim; d++) {
     const x = (d - 1) * (bw + gap);
     const v = s.byDay[d];
@@ -186,7 +187,7 @@ function drawDailyBars(s, w, h) {
       continue;
     }
     const bh = Math.max(3, v / max * h);
-    fillRound(ctx, x, h - bh, bw, bh, Math.min(2, bw / 2), d === s.today - 1 ? HEX.accent : HEX.barSoft);
+    fillRound(ctx, x, h - bh, bw, bh, Math.min(2, bw / 2), d === mark ? HEX.accent : HEX.barSoft);
   }
   return ctx.getImage();
 }
@@ -357,13 +358,17 @@ function legend(parent, slices, total, withAmount) {
 function smallWidget(w, s, icon) {
   header(w, s, 20, icon);
   w.addSpacer();
-  image(w, drawDailyBars(s, 128, 42), 128, 42);
-  w.addSpacer(6);
-  const r = row(w);
-  text(r, '어제', Font.systemFont(11), C.sub);
-  r.addSpacer(4);
-  text(r, won(s.yesterdayAmt), Font.semiboldSystemFont(11), C.ink, 0.7);
-  r.addSpacer();
+  image(w, drawDailyBars(s, 128, 30), 128, 30);
+  w.addSpacer(5);
+  const r1 = row(w);
+  text(r1, '어제', Font.systemFont(11), C.sub);
+  r1.addSpacer();
+  text(r1, won(s.yesterdayAmt), Font.systemFont(11), C.sub, 0.7);
+  w.addSpacer(2);
+  const r2 = row(w);
+  text(r2, '오늘', Font.systemFont(11), C.sub);
+  r2.addSpacer();
+  text(r2, won(s.todayAmt), Font.semiboldSystemFont(11), C.ink, 0.7);
 }
 
 function topSection(w, s, icon) {
@@ -413,7 +418,7 @@ function largeWidget(w, s, icon) {
   const h1 = row(w);
   text(h1, '일별 지출', Font.semiboldSystemFont(12), C.ink);
   h1.addSpacer();
-  text(h1, '어제 ' + won(s.yesterdayAmt), Font.systemFont(11), C.sub);
+  text(h1, '어제 ' + won(s.yesterdayAmt) + ' · 오늘 ' + won(s.todayAmt), Font.systemFont(11), C.sub, 0.8);
   w.addSpacer(6);
   image(w, drawDailyBars(s, 306, 56), 306, 56);
   w.addSpacer(14);
