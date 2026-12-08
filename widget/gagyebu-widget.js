@@ -14,7 +14,7 @@ const DATA_URL = 'https://api.github.com/repos/whysosary-dot/finance-data/conten
 const SITE_URL = 'https://whysosary-dot.github.io/finance-tracker/';
 const KEY = 'ft_github_pat';
 const RESET_TOKEN = false;
-const VERSION = '2026-12-08.4';
+const VERSION = '2026-12-08.5';
 
 // 캐릭터 테마 이미지는 비공개 finance-data 저장소 assets/ 에만 있다 (개인용). 한 번 받으면 기기에 캐시.
 const ASSET_URL = 'https://api.github.com/repos/whysosary-dot/finance-data/contents/assets/';
@@ -210,7 +210,9 @@ function drawShareBar(s, cats, w, h) {
   const ctx = canvas(w, h);
   const total = cats.reduce((a, c) => a + c[1], 0);
   if (total <= 0) {
-    fillRound(ctx, 0, 0, w, h, h / 2, HEX.track);
+    // 지출 없는 날: '그 외' 색 막대와 헷갈리지 않게 가는 점선으로 (일별 막대의 빈 날과 같은 모양)
+    const dw = 5, dg = 3, dh = 3;
+    for (let x = 0; x + dw <= w; x += dw + dg) fillRound(ctx, x, (h - dh) / 2, dw, dh, 1.5, HEX.track);
     return ctx.getImage();
   }
   // 같은 색끼리 합치고, 너무 가는 조각(4% 미만)은 '그 외' 색으로 묶는다
@@ -226,6 +228,8 @@ function drawShareBar(s, cats, w, h) {
     const rest = segs.find(g => g.hex === REST_COLOR);
     if (rest) rest.v += small; else segs.push({ hex: REST_COLOR, v: small });
   }
+  // '그 외'는 항상 맨 끝에
+  segs.sort((a, b) => (a.hex === REST_COLOR) - (b.hex === REST_COLOR));
   const gap = 1.5;
   const usable = w - gap * (segs.length - 1);
   let x = 0;
