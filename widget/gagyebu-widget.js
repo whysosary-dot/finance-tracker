@@ -14,7 +14,7 @@ const DATA_URL = 'https://api.github.com/repos/whysosary-dot/finance-data/conten
 const SITE_URL = 'https://whysosary-dot.github.io/finance-tracker/';
 const KEY = 'ft_github_pat';
 const RESET_TOKEN = false;
-const VERSION = '2026-12-08.2';
+const VERSION = '2026-12-08.3';
 
 // 캐릭터 테마 이미지는 비공개 finance-data 저장소 assets/ 에만 있다 (개인용). 한 번 받으면 기기에 캐시.
 const ASSET_URL = 'https://api.github.com/repos/whysosary-dot/finance-data/contents/assets/';
@@ -418,10 +418,20 @@ function largeWidget(w, s, icon) {
   const h1 = row(w);
   text(h1, '일별 지출', Font.semiboldSystemFont(12), C.ink);
   h1.addSpacer();
-  text(h1, '어제 ' + won(s.yesterdayAmt) + ' · 오늘 ' + won(s.todayAmt), Font.systemFont(11), C.sub, 0.8);
+  // 어제 / 오늘을 두 줄로 (오른쪽 정렬)
+  const days = h1.addStack();
+  days.layoutVertically();
+  const d1 = row(days);
+  d1.addSpacer();
+  text(d1, '어제 ' + won(s.yesterdayAmt), Font.systemFont(11), C.sub);
+  days.addSpacer(1);
+  const d2 = row(days);
+  d2.addSpacer();
+  text(d2, '오늘 ', Font.systemFont(11), C.sub);
+  text(d2, won(s.todayAmt), Font.semiboldSystemFont(11), C.ink);
   w.addSpacer(6);
-  image(w, drawDailyBars(s, 306, 56), 306, 56);
-  w.addSpacer(14);
+  image(w, drawDailyBars(s, 306, 50), 306, 50);
+  w.addSpacer(12);
   const h2 = row(w);
   text(h2, '많이 쓴 곳', Font.semiboldSystemFont(12), C.ink);
   h2.addSpacer();
