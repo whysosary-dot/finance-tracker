@@ -16,7 +16,7 @@ const DATA_URL = 'https://api.github.com/repos/whysosary-dot/finance-data/conten
 const SITE_URL = 'https://whysosary-dot.github.io/finance-tracker/';
 const KEY = 'ft_github_pat';
 const RESET_TOKEN = false;
-const VERSION = '2026-12-11.1';
+const VERSION = '2026-12-11.2';
 
 // 캐릭터 테마 이미지는 비공개 finance-data 저장소 assets/ 에만 있다 (개인용). 한 번 받으면 기기에 캐시.
 const ASSET_URL = 'https://api.github.com/repos/whysosary-dot/finance-data/contents/assets/';
@@ -151,21 +151,26 @@ function summarize(data, now, budget) {
     return Object.entries(o).sort((a, b) => b[1] - a[1]);
   };
   const prevSame = prevByDay.slice(1, Math.min(d, prevDim) + 1).reduce((s, v) => s + v, 0);
-  // 예산: 일회성(oneoff) 지출은 총지출에는 들어가지만 예산 계산에서는 뺀다
+  // 예산은 변동비만 센다: 고정비(budget.exclude 의 카테고리·키워드)와 일회성(oneoff)은
+  // 총지출에는 들어가지만 예산 계산에서는 뺀다. 달마다 다른 예산은 budget.months['2026-12']
   let bud = null;
   if (budget && budget.monthly > 0) {
-    const counted = exp.filter(x => !x.oneoff);
+    const monthly = (budget.months && budget.months[key]) || budget.monthly;
+    const ex = budget.exclude || {};
+    const exCats = ex.categories || [], exKeys = ex.keywords || [];
+    const countsForBudget = x => !x.oneoff && !exCats.includes(x.category) && !exKeys.some(k => x.description.includes(k));
+    const counted = exp.filter(countsForBudget);
     const byDayB = new Array(dim + 1).fill(0);
     counted.forEach(x => { byDayB[+x.date.slice(8, 10)] += x.amount; });
     const spent = sum(counted);
     const before = byDayB.slice(1, d).reduce((a, v) => a + v, 0);
     const daysLeft = dim - d + 1;
     // 오늘 쓸 수 있는 돈 = (예산 - 어제까지 쓴 돈) ÷ 남은 일수 - 오늘 쓴 돈
-    const daily = (budget.monthly - before) / daysLeft;
+    const daily = (monthly - before) / daysLeft;
     bud = {
-      monthly: budget.monthly, spent, left: budget.monthly - spent, daysLeft, byDayB,
+      monthly, spent, left: monthly - spent, daysLeft, byDayB,
       daily, todayLeft: daily - byDayB[d],
-      usedPct: spent / budget.monthly, datePct: d / dim,
+      usedPct: spent / monthly, datePct: d / dim,
       oneoff: total - spent,
       caps: (budget.caps || []).map(c => ({
         name: c.name, limit: c.limit,
@@ -435,7 +440,7 @@ function header(parent, s, bigSize, icon) {
   r = row(parent);
   if (B) {
     // 예: 12월 360만 / 400만 — 날짜보다 빨리 쓰고 있으면 빨강
-    text(r, s.month + '월 ' + man(B.spent) + ' / ' + man(B.monthly), Font.mediumSystemFont(11),
+    text(r, s.month + '월 생활비 ' + man(B.spent) + ' / ' + man(B.monthly), Font.mediumSystemFont(11),
       B.usedPct > B.datePct + 0.03 ? C.up : C.sub, 0.7);
   } else if (s.hasPrev && s.diff !== 0) {
     text(r, '지난달보다 ' + (s.diff > 0 ? '+' : '-') + man(s.diff) + '원', Font.mediumSystemFont(11), s.diff > 0 ? C.up : C.accent, 0.7);
@@ -574,7 +579,7 @@ function largeWidget(w, s, icon) {
 // 큰 위젯: 이번 달 예산 소진 + 카테고리 한도
 function budgetSection(w, B) {
   const h2 = row(w);
-  text(h2, '이번 달 예산', Font.semiboldSystemFont(12), C.ink);
+  text(h2, '이번 달 생활비 예산', Font.semiboldSystemFont(12), C.ink);
   h2.addSpacer();
   text(h2, B.left >= 0 ? '남은 ' + man(B.left) + '원 · ' + B.daysLeft + '일' : man(B.left) + '원 초과',
     Font.systemFont(11), B.left >= 0 ? C.sub : C.up);
@@ -584,7 +589,7 @@ function budgetSection(w, B) {
   const cap = row(w);
   text(cap, '세로선 = 오늘 날짜', Font.systemFont(9), C.sub);
   cap.addSpacer();
-  if (B.oneoff > 0) text(cap, '일회성 ' + man(B.oneoff) + '원 제외', Font.systemFont(9), C.sub);
+  if (B.oneoff > 0) text(cap, '고정비·일회성 ' + man(B.oneoff) + '원 제외', Font.systemFont(9), C.sub);
   w.addSpacer(9);
   B.caps.slice(0, 4).forEach((c, i) => {
     const r = row(w);
