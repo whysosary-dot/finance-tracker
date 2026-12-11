@@ -16,7 +16,7 @@ const DATA_URL = 'https://api.github.com/repos/whysosary-dot/finance-data/conten
 const SITE_URL = 'https://whysosary-dot.github.io/finance-tracker/';
 const KEY = 'ft_github_pat';
 const RESET_TOKEN = false;
-const VERSION = '2026-12-11.3';
+const VERSION = '2026-12-11.4';
 
 // 캐릭터 테마 이미지는 비공개 finance-data 저장소 assets/ 에만 있다 (개인용). 한 번 받으면 기기에 캐시.
 const ASSET_URL = 'https://api.github.com/repos/whysosary-dot/finance-data/contents/assets/';
@@ -423,7 +423,7 @@ function text(parent, str, font, color, scale) {
   return t;
 }
 
-function header(parent, s, bigSize, icon) {
+function header(parent, s, bigSize, icon, showTotal) {
   const B = s.bud;
   // 예산이 있으면: 오늘 쓸 수 있는 돈 (이미 넘겼으면 초과 금액을 빨강으로)
   const overMonth = B && B.left < 0, overDay = B && !overMonth && B.todayLeft < 0;
@@ -443,9 +443,16 @@ function header(parent, s, bigSize, icon) {
   parent.addSpacer(2);
   r = row(parent);
   if (B) {
-    // 예: 12월 360만 / 400만 — 날짜보다 빨리 쓰고 있으면 빨강
-    text(r, s.month + '월 생활비 ' + man(B.spent) + ' / ' + man(B.monthly), Font.mediumSystemFont(11),
+    // 예: 변동비 336만 / 300만 — 날짜보다 빨리 쓰고 있으면 빨강
+    text(r, '변동비 ' + man(B.spent) + ' / ' + man(B.monthly), Font.mediumSystemFont(11),
       B.usedPct > B.datePct + 0.03 ? C.up : C.sub, 0.7);
+    if (showTotal) {
+      // 고정비·일회성까지 다 합친 이번 달 전체 지출
+      r.addSpacer();
+      parent.addSpacer(1);
+      r = row(parent);
+      text(r, s.month + '월 전체 ' + man(s.total) + '원', Font.systemFont(11), C.sub, 0.7);
+    }
   } else if (s.hasPrev && s.diff !== 0) {
     text(r, '지난달보다 ' + (s.diff > 0 ? '+' : '-') + man(s.diff) + '원', Font.mediumSystemFont(11), s.diff > 0 ? C.up : C.accent, 0.7);
   } else {
@@ -484,13 +491,13 @@ function smallWidget(w, s, icon) {
     image(w, drawBudgetBar(s.bud, 128, 12), 128, 12);
     w.addSpacer(2);
     const rb = row(w);
-    text(rb, s.bud.left >= 0 ? '남은 ' + man(s.bud.left) + '원 · ' + s.bud.daysLeft + '일' : man(s.bud.left) + '원 초과',
-      Font.systemFont(10), s.bud.left >= 0 ? C.sub : C.up, 0.7);
+    text(rb, s.month + '월 전체', Font.systemFont(11), C.sub);
     rb.addSpacer();
+    text(rb, man(s.total) + '원', Font.systemFont(11), C.sub, 0.7);
   } else {
     image(w, drawDailyBars(s, 128, 30), 128, 30);
   }
-  w.addSpacer(5);
+  w.addSpacer(s.bud ? 2 : 5);
   const r1 = row(w);
   text(r1, '어제', Font.systemFont(11), C.sub);
   r1.addSpacer();
@@ -509,9 +516,10 @@ function topSection(w, s, icon) {
   const left = top.addStack();
   left.layoutVertically();
   left.size = new Size(150, 0);
-  header(left, s, 21);
+  header(left, s, 21, null, true);
   left.addSpacer();
-  image(left, drawCumulative(s, 150, 52), 150, 52);
+  const ch = s.bud ? 40 : 52;   // 예산 모드는 머리글이 한 줄 더 있어 그래프를 조금 낮춘다
+  image(left, drawCumulative(s, 150, ch), 150, ch);
   left.addSpacer(3);
   const lg = row(left);
   const d1 = lg.addStack(); d1.size = new Size(10, 2.5); d1.backgroundColor = C.accent; d1.cornerRadius = 1;
@@ -583,7 +591,7 @@ function largeWidget(w, s, icon) {
 // 큰 위젯: 이번 달 예산 소진 + 카테고리 한도
 function budgetSection(w, B) {
   const h2 = row(w);
-  text(h2, '이번 달 생활비 예산', Font.semiboldSystemFont(12), C.ink);
+  text(h2, '이번 달 변동비 예산', Font.semiboldSystemFont(12), C.ink);
   h2.addSpacer();
   text(h2, B.left >= 0 ? '남은 ' + man(B.left) + '원 · ' + B.daysLeft + '일' : man(B.left) + '원 초과',
     Font.systemFont(11), B.left >= 0 ? C.sub : C.up);
