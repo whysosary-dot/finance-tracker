@@ -16,7 +16,7 @@ const DATA_URL = 'https://api.github.com/repos/whysosary-dot/finance-data/conten
 const SITE_URL = 'https://whysosary-dot.github.io/finance-tracker/';
 const KEY = 'ft_github_pat';
 const RESET_TOKEN = false;
-const VERSION = '2026-12-11.2';
+const VERSION = '2026-12-11.3';
 
 // 캐릭터 테마 이미지는 비공개 finance-data 저장소 assets/ 에만 있다 (개인용). 한 번 받으면 기기에 캐시.
 const ASSET_URL = 'https://api.github.com/repos/whysosary-dot/finance-data/contents/assets/';
@@ -167,15 +167,19 @@ function summarize(data, now, budget) {
     const daysLeft = dim - d + 1;
     // 오늘 쓸 수 있는 돈 = (예산 - 어제까지 쓴 돈) ÷ 남은 일수 - 오늘 쓴 돈
     const daily = (monthly - before) / daysLeft;
+    const caps = (budget.caps || []).slice(0, 4).map(c => ({
+      name: c.name, limit: c.limit,
+      used: sum(counted.filter(x => x.category === c.category && (!c.sub || x.sub === c.sub)))
+    }));
+    // '그 외' = 한도를 따로 안 건 나머지 변동비. 한도는 월 예산에서 위 한도들을 뺀 금액
+    const restLimit = monthly - caps.reduce((a, c) => a + c.limit, 0);
+    if (caps.length && restLimit > 0) caps.push({ name: '그 외', limit: restLimit, used: spent - caps.reduce((a, c) => a + c.used, 0) });
     bud = {
       monthly, spent, left: monthly - spent, daysLeft, byDayB,
       daily, todayLeft: daily - byDayB[d],
       usedPct: spent / monthly, datePct: d / dim,
       oneoff: total - spent,
-      caps: (budget.caps || []).map(c => ({
-        name: c.name, limit: c.limit,
-        used: sum(counted.filter(x => x.category === c.category && (!c.sub || x.sub === c.sub)))
-      }))
+      caps
     };
   }
   return {
@@ -590,8 +594,8 @@ function budgetSection(w, B) {
   text(cap, '세로선 = 오늘 날짜', Font.systemFont(9), C.sub);
   cap.addSpacer();
   if (B.oneoff > 0) text(cap, '고정비·일회성 ' + man(B.oneoff) + '원 제외', Font.systemFont(9), C.sub);
-  w.addSpacer(9);
-  B.caps.slice(0, 4).forEach((c, i) => {
+  w.addSpacer(B.caps.length > 4 ? 7 : 9);
+  B.caps.forEach((c, i) => {
     const r = row(w);
     const nm = r.addStack();
     nm.layoutHorizontally();
@@ -603,7 +607,7 @@ function budgetSection(w, B) {
     r.addSpacer();
     const over = c.used > c.limit;
     text(r, man(c.used) + ' / ' + man(c.limit), over ? Font.semiboldSystemFont(11) : Font.systemFont(11), over ? C.up : C.sub, 0.7);
-    if (i < Math.min(B.caps.length, 4) - 1) w.addSpacer(5);
+    if (i < B.caps.length - 1) w.addSpacer(B.caps.length > 4 ? 4 : 5);
   });
 }
 
