@@ -16,7 +16,7 @@ const DATA_URL = 'https://api.github.com/repos/whysosary-dot/finance-data/conten
 const SITE_URL = 'https://whysosary-dot.github.io/finance-tracker/';
 const KEY = 'ft_github_pat';
 const RESET_TOKEN = false;
-const VERSION = '2026-12-11.5';
+const VERSION = '2026-12-11.6';
 
 // 캐릭터 테마 이미지는 비공개 finance-data 저장소 assets/ 에만 있다 (개인용). 한 번 받으면 기기에 캐시.
 const ASSET_URL = 'https://api.github.com/repos/whysosary-dot/finance-data/contents/assets/';
@@ -468,7 +468,7 @@ function budgetHeader(parent, s, bigSize, icon) {
     c.addSpacer(1);
     text(c, value, Font.boldSystemFont(bigSize), color, 0.6);
   };
-  col(icon ? '변동비' : s.month + '월 변동비', man(B.spent), overMonth ? C.up : C.ink);
+  col(icon ? '생활비' : s.month + '월 생활비', man(B.spent), overMonth ? C.up : C.ink);
   r.addSpacer(icon ? 10 : 14);
   col('전체', man(s.total), C.ink);
   r.addSpacer();
@@ -566,8 +566,10 @@ function mediumWidget(w, s, icon) {
 }
 
 function largeWidget(w, s, icon) {
+  // 예산 모드는 줄이 많아 위아래가 잘리므로 간격과 막대 높이를 줄인다
+  const tight = !!s.bud;
   topSection(w, s, icon);
-  w.addSpacer(14);
+  w.addSpacer(tight ? 9 : 14);
   const h1 = row(w);
   text(h1, '일별 지출', Font.semiboldSystemFont(12), C.ink);
   h1.addSpacer();
@@ -586,9 +588,10 @@ function largeWidget(w, s, icon) {
   text(d2, won(s.todayAmt), Font.semiboldSystemFont(11), C.ink);
   d2.addSpacer(8);
   d2.addImage(drawShareBar(s, s.todayCats, 104, 7)).imageSize = new Size(104, 7);
-  w.addSpacer(6);
-  image(w, drawDailyBars(s, 306, 50), 306, 50);
-  w.addSpacer(12);
+  w.addSpacer(tight ? 5 : 6);
+  const dh = tight ? 40 : 50;
+  image(w, drawDailyBars(s, 306, dh), 306, dh);
+  w.addSpacer(tight ? 8 : 12);
   if (s.bud) budgetSection(w, s.bud);
   else {
     const h2 = row(w);
@@ -605,18 +608,18 @@ function largeWidget(w, s, icon) {
 // 큰 위젯: 이번 달 예산 소진 + 카테고리 한도
 function budgetSection(w, B) {
   const h2 = row(w);
-  text(h2, '이번 달 변동비 예산', Font.semiboldSystemFont(12), C.ink);
+  text(h2, '이번 달 생활비 예산', Font.semiboldSystemFont(12), C.ink);
   h2.addSpacer();
   text(h2, B.left >= 0 ? '남은 ' + man(B.left) + '원 · ' + B.daysLeft + '일' : man(B.left) + '원 초과',
     Font.systemFont(11), B.left >= 0 ? C.sub : C.up);
-  w.addSpacer(5);
+  w.addSpacer(4);
   image(w, drawBudgetBar(B, 306, 12), 306, 12);
-  w.addSpacer(2);
+  w.addSpacer(1);
   const cap = row(w);
   text(cap, '세로선 = 오늘 날짜', Font.systemFont(9), C.sub);
   cap.addSpacer();
   if (B.oneoff > 0) text(cap, '고정비·일회성 ' + man(B.oneoff) + '원 제외', Font.systemFont(9), C.sub);
-  w.addSpacer(B.caps.length > 4 ? 7 : 9);
+  w.addSpacer(B.caps.length > 4 ? 5 : 8);
   B.caps.forEach((c, i) => {
     const r = row(w);
     const nm = r.addStack();
@@ -629,7 +632,7 @@ function budgetSection(w, B) {
     r.addSpacer();
     const over = c.used > c.limit;
     text(r, man(c.used) + ' / ' + man(c.limit), over ? Font.semiboldSystemFont(11) : Font.systemFont(11), over ? C.up : C.sub, 0.7);
-    if (i < B.caps.length - 1) w.addSpacer(B.caps.length > 4 ? 4 : 5);
+    if (i < B.caps.length - 1) w.addSpacer(B.caps.length > 4 ? 3 : 5);
   });
 }
 
