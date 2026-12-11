@@ -1231,6 +1231,19 @@ function onSearch(val) {
   renderTx(monthCtx());
 }
 // 화면 상태를 브라우저 기록에 남겨 뒤로가기로 되돌아올 수 있게 한다
+// 스크롤 복원은 직접 한다. 브라우저 자동 복원을 켜 두면 사파리가 화면을 바꾸는 순간의 (잘린) 위치를
+// 기억했다가 우리가 맞춘 위치를 덮어써서, 카테고리 대신 그 위의 일별 지출로 돌아간다
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+let restoreTimers = [];
+function cancelRestore() { restoreTimers.forEach(clearTimeout); restoreTimers = []; }
+function restoreScroll(y) {
+  cancelRestore();
+  const go = () => window.scrollTo({ top: y });
+  requestAnimationFrame(go);
+  // 차트·이미지가 늦게 자리를 잡아도 맞도록 몇 번 더 맞춘다 (사용자가 직접 움직이면 중단)
+  [80, 250, 600].forEach(ms => restoreTimers.push(setTimeout(go, ms)));
+}
+['touchstart', 'wheel', 'keydown'].forEach(t => window.addEventListener(t, cancelRestore, { passive: true }));
 function navState() {
   return { tab: currentTab, cat: currentCat, filter: currentFilter, day: currentDay, expanded: catExpanded, y: Math.round(window.scrollY) };
 }
@@ -1257,7 +1270,7 @@ function switchTab(v, keepScroll, push) {
   } catch (e) { showTab(v); }
   render();
   syncBackLink();
-  if (!keepScroll) window.scrollTo({ top: 0 });
+  if (!keepScroll) { cancelRestore(); window.scrollTo({ top: 0 }); }
 }
 window.addEventListener('popstate', ev => {
   const st = ev.state;
@@ -1270,7 +1283,7 @@ window.addEventListener('popstate', ev => {
   showTab(st.tab);
   render();
   syncBackLink();
-  requestAnimationFrame(() => window.scrollTo({ top: st.y || 0 }));
+  restoreScroll(st.y || 0);
 });
 document.addEventListener('click', ev => {
   const cat = ev.target.closest('[data-cat]');
