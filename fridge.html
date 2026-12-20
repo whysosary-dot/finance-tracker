@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="냉장고">
+<meta name="theme-color" content="#CFEDE6">
+<meta name="robots" content="noindex, nofollow">
+<link rel="apple-touch-icon" sizes="180x180" href="fridge-icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="fridge-icon-192.png">
+<title>냉장고</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<style>
+/* 데이터 없는 셸. 재고·식단은 비공개 저장소(finance-data/fridge.json)에서 이 기기의 토큰으로 읽는다. */
+:root {
+  --bg: #EEF5F3;
+  --card: #FFFFFF;
+  --ink: #16302B;
+  --text: #35514B;
+  --sub: #6B8580;
+  --faint: #9DB1AC;
+  --line: #DCE9E5;
+  --soft: #E8F2EF;
+  --accent: #129680;
+  --accent-deep: #0C7A68;
+  --accent-soft: #D7F1EA;
+  --warn: #B86A00;
+  --warn-soft: #FDEFD6;
+  --over: #C93A2E;
+  --over-soft: #FCE4E0;
+  --round: 'Jua', 'Pretendard Variable', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+a { color: inherit; text-decoration: none; }
+ul, ol { list-style: none; }
+[hidden] { display: none !important; }
+svg { display: block; }
+
+/* ---------- 상단 ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  background: rgba(207,237,230,.94);
+  -webkit-backdrop-filter: saturate(180%) blur(12px); backdrop-filter: saturate(180%) blur(12px);
+  padding-top: env(safe-area-inset-top);
+}
+.topbar-in { max-width: 760px; margin: 0 auto; height: 56px; padding: 0 10px 0 18px; display: flex; align-items: center; gap: 4px; }
+.brand { font-family: var(--round); font-size: 23px; color: var(--ink); margin-right: auto; }
+.tabs-top { display: none; gap: 4px; margin-right: 12px; }
+.tabs-top button { height: 36px; padding: 0 16px; border-radius: 999px; font-family: var(--round); font-size: 16px; color: var(--sub); }
+.tabs-top button.active { background: #fff; color: var(--accent-deep); }
+.icon-btn { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--sub); }
+.icon-btn:hover { background: rgba(255,255,255,.6); }
+body.locked .tabs-top, body.locked .tabbar, body.locked .sendbar { visibility: hidden; }
+
+/* ---------- 레이아웃 ---------- */
+.wrap { max-width: 760px; margin: 0 auto; padding: 14px 14px 24px; }
+.view { display: grid; gap: 12px; }
+.card { background: var(--card); border-radius: 22px; padding: 18px; min-width: 0; border: 1px solid var(--line); }
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.card-title { font-family: var(--round); font-weight: 400; font-size: 18px; color: var(--ink); }
+.card-note { font-size: 12.5px; color: var(--faint); }
+.empty { padding: 22px 0; text-align: center; color: var(--faint); font-size: 14px; }
+.foot { max-width: 760px; margin: 0 auto; padding: 0 16px 16px; font-size: 12px; color: var(--faint); text-align: center; }
+
+/* ---------- 오늘 저녁 ---------- */
+.tonight { background: linear-gradient(160deg, #129680 0%, #0E8271 100%); color: #fff; border: 0; position: relative; overflow: hidden; }
+.tonight::after { content: ''; position: absolute; right: -34px; top: -34px; width: 132px; height: 132px; border-radius: 50%; background: rgba(255,255,255,.09); pointer-events: none; }
+.tonight .label { font-size: 13px; opacity: .85; font-weight: 500; }
+.tonight .dish { font-family: var(--round); font-size: 30px; line-height: 1.2; margin-top: 2px; }
+.tonight .side { font-size: 14.5px; opacity: .92; margin-top: 2px; }
+.tonight .tip { font-size: 13.5px; line-height: 1.55; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.22); opacity: .95; }
+.tonight .chips { margin-top: 12px; }
+.tonight .chip { background: rgba(255,255,255,.18); color: #fff; }
+.tonight .chip.need { background: #FFE4A8; color: #6B4300; }
+.tonight .row { display: flex; align-items: center; gap: 10px; margin-top: 14px; position: relative; z-index: 1; }
+.tonight .cook-btn { height: 40px; padding: 0 16px; border-radius: 999px; background: #fff; color: var(--accent-deep); font-weight: 600; font-size: 14px; white-space: nowrap; }
+.tonight .cook-btn.on { background: rgba(255,255,255,.22); color: #fff; }
+.tonight .cooked { height: 40px; display: inline-flex; align-items: center; font-weight: 600; font-size: 14px; }
+.tonight .more { font-size: 13.5px; opacity: .92; margin-left: auto; display: inline-flex; align-items: center; text-align: right; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 13px; background: var(--soft); color: var(--text); white-space: nowrap; }
+.chip.need { background: var(--warn-soft); color: var(--warn); font-weight: 600; }
+.chip.need::before { content: '+'; margin-right: 3px; font-weight: 700; }
+
+/* ---------- 요약 ---------- */
+.trio { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px 14px; }
+.stat dt { font-size: 12.5px; color: var(--sub); white-space: nowrap; }
+.stat dd { font-family: var(--round); font-size: 24px; color: var(--ink); line-height: 1.2; margin-top: 2px; white-space: nowrap; }
+.stat dd small { font-size: 14px; margin-left: 1px; color: var(--sub); }
+.stat.warn dd { color: var(--warn); }
+.stat.over dd { color: var(--over); }
+
+/* ---------- 재고 목록 ---------- */
+.seg { display: flex; background: var(--soft); border-radius: 999px; padding: 3px; }
+.seg button { flex: 1; height: 34px; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--sub); white-space: nowrap; }
+.seg button.active { background: #fff; color: var(--accent-deep); font-weight: 600; box-shadow: 0 1px 2px rgba(20,60,50,.12); }
+.seg button span { font-size: 12px; opacity: .7; margin-left: 3px; }
+.search { position: relative; margin-top: 10px; }
+.search input { width: 100%; height: 42px; border: 1px solid var(--line); border-radius: 999px; padding: 0 16px 0 40px; font: inherit; font-size: 16px; color: var(--ink); outline: none; background: #fff; -webkit-appearance: none; }
+.search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.search svg { position: absolute; left: 14px; top: 12px; color: var(--faint); }
+.group-title { font-size: 12.5px; font-weight: 600; color: var(--sub); margin: 16px 0 2px; }
+.group-title:first-child { margin-top: 4px; }
+.group-title i { font-style: normal; font-weight: 500; color: var(--faint); margin-left: 4px; }
+.item { display: flex; align-items: center; gap: 10px; padding: 10px 0; width: 100%; text-align: left; border-bottom: 1px solid var(--soft); }
+.item:last-child { border-bottom: 0; }
+.tick { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #C5D8D3; display: grid; place-items: center; color: transparent; transition: background .12s, border-color .12s; }
+.item.on .tick { background: var(--accent); border-color: var(--accent); color: #fff; }
+.item-main { flex: 1; min-width: 0; }
+.item-name { color: var(--ink); font-weight: 600; font-size: 15px; }
+.item-name em { font-style: normal; font-weight: 400; color: var(--sub); margin-left: 6px; font-size: 13.5px; }
+.item-note { font-size: 12.5px; color: var(--faint); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item.on .item-name, .item.sent .item-name { text-decoration: line-through; color: var(--faint); }
+.item.sent { opacity: .65; cursor: default; }
+.pill { flex: none; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; background: var(--soft); color: var(--sub); white-space: nowrap; }
+.pill.soon { background: var(--warn-soft); color: var(--warn); }
+.pill.over { background: var(--over-soft); color: var(--over); }
+.pill.low { background: #EAEAF7; color: #5A5AA8; }
+.pill.wait { background: var(--accent-soft); color: var(--accent-deep); }
+.hint { font-size: 12.5px; color: var(--faint); margin-top: 10px; line-height: 1.55; }
+
+/* ---------- 식단 ---------- */
+.day { display: grid; grid-template-columns: 46px minmax(0,1fr); gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--soft); }
+.day:first-child { padding-top: 2px; }
+.day:last-child { border-bottom: 0; padding-bottom: 2px; }
+.day-date { text-align: center; }
+.day-date b { display: block; font-family: var(--round); font-weight: 400; font-size: 20px; color: var(--ink); line-height: 1.15; }
+.day-date span { font-size: 12px; color: var(--faint); }
+.day.today .day-date b { width: 38px; height: 38px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; margin: 0 auto 2px; font-size: 18px; }
+.day.today .day-date span { color: var(--accent-deep); font-weight: 600; }
+.day.past { opacity: .5; }
+.day-dish { font-weight: 700; color: var(--ink); font-size: 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.day-side { font-size: 13.5px; color: var(--sub); margin-top: 1px; }
+.day .chips { margin-top: 8px; }
+.day-tip { font-size: 13px; color: var(--sub); margin-top: 8px; line-height: 1.55; }
+.done-btn { margin-top: 10px; height: 34px; padding: 0 14px; border-radius: 999px; background: var(--soft); color: var(--text); font-size: 13.5px; font-weight: 500; }
+.done-btn.on { background: var(--accent); color: #fff; }
+.badge { font-size: 12px; font-weight: 600; height: 22px; padding: 0 8px; border-radius: 999px; display: inline-flex; align-items: center; background: var(--accent-soft); color: var(--accent-deep); white-space: nowrap; }
+
+/* ---------- 장보기 ---------- */
+.shop { display: flex; align-items: center; gap: 10px; padding: 11px 0; width: 100%; text-align: left; border-bottom: 1px solid var(--soft); }
+.shop:last-child { border-bottom: 0; }
+.shop .box { flex: none; width: 22px; height: 22px; border-radius: 7px; border: 2px solid #C5D8D3; display: grid; place-items: center; color: transparent; }
+.shop.on .box { background: var(--accent); border-color: var(--accent); color: #fff; }
+.shop.on .shop-name { text-decoration: line-through; color: var(--faint); }
+.shop-name { font-weight: 600; color: var(--ink); }
+.shop-for { font-size: 12.5px; color: var(--faint); margin-top: 1px; }
+.text-btn { font-size: 13px; color: var(--accent-deep); font-weight: 600; }
+.receipt { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--soft); font-size: 14px; }
+.receipt:last-child { border-bottom: 0; }
+.receipt b { color: var(--ink); font-weight: 600; }
+.receipt > span { color: var(--sub); margin-left: auto; white-space: nowrap; }
+.log li { display: flex; gap: 10px; padding: 8px 0; font-size: 13.5px; border-bottom: 1px solid var(--soft); }
+.log li:last-child { border-bottom: 0; }
+.log time { flex: none; color: var(--faint); width: 82px; }
+.log span { min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.how li { position: relative; padding: 0 0 10px 26px; font-size: 14px; line-height: 1.55; }
+.how li:last-child { padding-bottom: 0; }
+.how li::before { content: attr(data-n); position: absolute; left: 0; top: 1px; width: 19px; height: 19px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-deep); font-size: 11.5px; font-weight: 700; display: grid; place-items: center; }
+.how code { font-family: inherit; background: var(--soft); border-radius: 6px; padding: 1px 6px; color: var(--ink); }
+
+/* ---------- 보내기 바 ---------- */
+.sendbar {
+  position: fixed; left: 10px; right: 10px; bottom: calc(68px + env(safe-area-inset-bottom)); z-index: 35;
+  max-width: 560px; margin: 0 auto;
+  background: var(--ink); color: #fff; border-radius: 18px; padding: 12px 12px 12px 16px;
+  display: flex; align-items: center; gap: 6px; box-shadow: 0 8px 24px rgba(10,40,34,.28);
+}
+.sendbar .txt { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.35; color: rgba(255,255,255,.7); }
+.sendbar .txt b { font-size: 14px; line-height: 1.35; color: #fff; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sendbar .txt span { display: none; }
+@media (min-width: 480px) { .sendbar .txt span { display: block; } }
+.sendbar button { flex: none; height: 38px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.sendbar .go { background: #3BC7AE; color: #06332B; }
+.sendbar .cancel { color: rgba(255,255,255,.75); padding: 0 8px; }
+.toast { position: fixed; left: 50%; bottom: calc(140px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; background: rgba(22,48,43,.94); color: #fff; font-size: 13.5px; padding: 10px 16px; border-radius: 16px; width: max-content; max-width: 88vw; text-align: center; }
+
+/* ---------- 하단 탭 ---------- */
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  background: rgba(255,255,255,.96);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-top: 1px solid var(--line);
+  display: flex; padding-bottom: env(safe-area-inset-bottom);
+}
+.tabbar button { flex: 1; height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-family: var(--round); font-size: 12.5px; color: var(--faint); position: relative; }
+.tabbar button.active { color: var(--accent-deep); }
+.tabbar .dot { position: absolute; top: 7px; left: calc(50% + 7px); min-width: 17px; height: 17px; padding: 0 5px; border-radius: 999px; background: var(--warn); color: #fff; font-family: 'Pretendard Variable', sans-serif; font-style: normal; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+
+/* ---------- 잠금 / 모달 ---------- */
+.lock { min-height: 62vh; display: grid; place-items: center; text-align: center; padding: 24px; }
+.lock-ico { width: 64px; height: 64px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-deep); display: grid; place-items: center; margin: 0 auto 18px; }
+.lock h2 { font-family: var(--round); font-weight: 400; font-size: 24px; color: var(--ink); }
+.lock p { font-size: 14px; color: var(--sub); margin: 6px auto 22px; max-width: 300px; }
+.btn { height: 48px; border-radius: 999px; font-weight: 600; font-size: 15px; padding: 0 22px; }
+.btn.primary { background: var(--accent); color: #fff; }
+.btn.danger { color: var(--over); padding: 0 12px; }
+.modal { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.42); display: flex; align-items: flex-end; justify-content: center; }
+.sheet { background: #fff; width: 100%; max-width: 440px; border-radius: 22px 22px 0 0; padding: 22px 20px calc(22px + env(safe-area-inset-bottom)); }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; }
+.sheet h3 { font-family: var(--round); font-weight: 400; font-size: 20px; color: var(--ink); }
+.sheet p { font-size: 13.5px; color: var(--sub); margin: 8px 0 16px; line-height: 1.6; }
+.sheet input { width: 100%; height: 48px; border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; font: inherit; font-size: 16px; color: var(--ink); outline: none; -webkit-appearance: none; }
+.sheet input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.sheet-status { font-size: 13px; color: var(--sub); min-height: 20px; margin-top: 8px; }
+.sheet-actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.sheet-actions .primary { flex: 1; }
+
+@media (min-width: 900px) {
+  body { padding-bottom: 32px; }
+  .topbar-in { height: 64px; padding: 0 24px; }
+  .tabs-top { display: flex; }
+  .tabbar { display: none; }
+  .wrap { padding-top: 22px; }
+  .modal { align-items: center; }
+  .sheet { border-radius: 22px; padding: 26px 24px; }
+  .sendbar { bottom: 24px; }
+  .toast { bottom: 96px; }
+}
+</style>
+</head>
+<body class="locked">
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">냉장고</div>
+    <nav class="tabs-top" aria-label="화면">
+      <button data-tab="stock" class="active" onclick="switchTab('stock')">재고</button>
+      <button data-tab="plan" onclick="switchTab('plan')">식단</button>
+      <button data-tab="shop" onclick="switchTab('shop')">장보기</button>
+    </nav>
+    <a class="icon-btn" href="./" aria-label="가계부로" data-icon="wallet" data-size="20"></a>
+    <button class="icon-btn" onclick="openTokenModal()" aria-label="토큰 설정" data-icon="key" data-size="20"></button>
+  </div>
+</header>
+
+<main class="wrap" id="appContent" hidden>
+  <!-- 재고 -->
+  <section class="view" id="view-stock">
+    <div class="card tonight" id="tonight"></div>
+    <dl class="trio" id="trio"></dl>
+    <div class="card" id="firstCard" hidden>
+      <div class="card-head"><h2 class="card-title">먼저 드세요</h2><span class="card-note" id="firstNote"></span></div>
+      <div id="firstList"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2 class="card-title">재고</h2><span class="card-note">다 먹은 건 눌러서 체크</span></div>
+      <div class="seg" id="locSeg"></div>
+      <div class="search"><span data-icon="search" data-size="18"></span><input type="search" id="q" placeholder="재료 찾기" autocomplete="off" oninput="q=this.value.trim();renderStock()"></div>
+      <div id="stockList" style="margin-top:8px"></div>
+      <p class="hint">날짜는 포장에 찍힌 것이 아니면 넣은 날 기준 추정입니다.</p>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2 class="card-title">재고 채우는 법</h2></div>
+      <ol class="how">
+        <li data-n="1">장 본 <b>영수증</b>이나 <b>재료 사진</b>을 텔레그램 가계부방에 올리면 다음 업데이트 때 들어갑니다.</li>
+        <li data-n="2">가계부에 식재료 결제가 잡히면 품목이 보이는 만큼 자동으로 추가됩니다.</li>
+        <li data-n="3">다 먹은 건 위 목록에서 체크하고 <b>텔레그램 전송</b>. 직접 <code>냉장고 다 먹음: 계란, 두부</code>라고 써도 됩니다.</li>
+      </ol>
+    </div>
+    <div class="card" id="logCard" hidden>
+      <div class="card-head"><h2 class="card-title">최근 변경</h2></div>
+      <ul class="log" id="logList"></ul>
+    </div>
+  </section>
+
+  <!-- 식단 -->
+  <section class="view" id="view-plan" hidden>
+    <div class="card">
+      <div class="card-head"><h2 class="card-title">이번 주 저녁</h2><span class="card-note" id="planNote"></span></div>
+      <div id="planList"></div>
+    </div>
+    <div class="card" id="planMemo" hidden></div>
+  </section>
+
+  <!-- 장보기 -->
+  <section class="view" id="view-shop" hidden>
+    <div class="card">
+      <div class="card-head"><h2 class="card-title">살 것</h2><button class="text-btn" id="copyShop" onclick="copyShop()">목록 복사</button></div>
+      <div id="shopList"></div>
+    </div>
+    <div class="card" id="lowCard" hidden>
+      <div class="card-head"><h2 class="card-title">떨어져 가요</h2><span class="card-note">거의 다 쓴 것</span></div>
+      <div id="lowList"></div>
+    </div>
+    <div class="card" id="pendCard" hidden>
+      <div class="card-head"><h2 class="card-title">영수증이 필요해요</h2></div>
+      <div id="pendList"></div>
+      <p class="hint">결제는 잡혔는데 뭘 샀는지 몰라 재고에 못 넣었습니다. 영수증 사진을 가계부방에 올려 주세요.</p>
+    </div>
+  </section>
+</main>
+
+<div id="lockScreen" class="lock">
+  <div>
+    <div class="lock-ico" data-icon="lock" data-size="26"></div>
+    <h2>우리집 냉장고</h2>
+    <p id="lockMsg">불러오는 중…</p>
+    <button class="btn primary" onclick="openTokenModal()">토큰 등록</button>
+  </div>
+</div>
+
+<div class="foot" id="lastUpdate"></div>
+
+<div class="sendbar" id="sendbar" hidden>
+  <div class="txt"><b id="sendTitle"></b><span id="sendSub"></span></div>
+  <button class="cancel" onclick="clearPicks()">취소</button>
+  <button class="go" onclick="sendPicks()">텔레그램 전송</button>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<nav class="tabbar" aria-label="화면">
+  <button data-tab="stock" class="active" onclick="switchTab('stock')"><span data-icon="fridge" data-size="22"></span>재고</button>
+  <button data-tab="plan" onclick="switchTab('plan')"><span data-icon="utensils" data-size="22"></span>식단</button>
+  <button data-tab="shop" onclick="switchTab('shop')"><span data-icon="cart" data-size="22"></span>장보기<i class="dot" id="shopDot" hidden></i></button>
+</nav>
+
+<div id="tokenModal" class="modal" hidden onclick="if(event.target===this)closeTokenModal()">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tokenTitle">
+    <div class="sheet-head">
+      <h3 id="tokenTitle">GitHub 토큰</h3>
+      <button class="icon-btn" onclick="closeTokenModal()" aria-label="닫기" data-icon="x" data-size="20"></button>
+    </div>
+    <p>가계부와 같은 토큰을 씁니다. 가계부에 이미 등록했다면 여기에도 적용돼 있습니다. 토큰은 이 기기의 브라우저에만 저장됩니다.</p>
+    <input type="password" id="tokenInput" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="sheet-status" id="tokenStatus"></div>
+    <div class="sheet-actions">
+      <button class="btn danger" onclick="deleteToken()">삭제</button>
+      <button class="btn primary" onclick="saveToken()">저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== 아이콘 (24x24 stroke) =====
+const ICONS = {
+  fridge: '<rect x="5" y="2" width="14" height="20" rx="2.5"/><line x1="5" y1="9.5" x2="19" y2="9.5"/><line x1="9" y1="5.5" x2="9" y2="7"/><line x1="9" y1="13" x2="9" y2="16"/>',
+  utensils: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/>',
+  cart: '<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>',
+  wallet: '<path d="M20 12V8H6a2 2 0 0 1 0-4h12v4"/><path d="M4 6v12a2 2 0 0 0 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/>',
+  search: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+  key: '<path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>',
+  lock: '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+  check: '<polyline points="20 6 9 17 4 12"/>',
+  chevR: '<polyline points="9 18 15 12 9 6"/>'
+};
+function icon(name, size, sw) {
+  const s = size || 20;
+  return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (sw || 1.8) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + '</svg>';
+}
+const el = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+const md = s => (+s.slice(5, 7)) + '/' + (+s.slice(8, 10));
+
+// ===== 상태 =====
+let fr = null;
+let currentTab = 'stock';
+let locFilter = '전체';
+let q = '';
+const picked = new Set();   // 다 먹었다고 체크한 재고 (name|loc)
+const cooked = new Set();   // 해먹었다고 체크한 식단 날짜
+const LOCS = ['냉장', '냉동', '실온'];
+const CAT_ORDER = ['채소', '과일', '육류', '수산', '유제품·계란', '두부·콩', '반찬·김치', '냉동식품', '면·즉석', '쌀·곡물', '양념·소스', '음료', '간식', '아기식', '기타'];
+
+function todayStr() { const n = new Date(); return n.getFullYear() + '-' + pad(n.getMonth() + 1) + '-' + pad(n.getDate()); }
+function parseDate(s) { return new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)); }
+function dday(it) {
+  if (!it.exp) return null;
+  return Math.round((parseDate(it.exp) - parseDate(todayStr())) / 86400000);
+}
+const keyOf = it => it.name + '|' + it.loc;
+const SOON = 4;   // 며칠 안에 먹어야 '먼저 드세요'에 올리는가
+
+// 재료 이름이 같은 것을 가리키는가 (ftool.py fr_match 와 같은 규칙: 한 글자 이름은 정확히 같을 때만)
+function sameIng(a, b) {
+  a = a.replace(/\s/g, ''); b = b.replace(/\s/g, '');
+  if (a === b) return true;
+  const [s, l] = a.length <= b.length ? [a, b] : [b, a];
+  return s.length >= 2 && l.includes(s);
+}
+const hasIng = ing => fr.items.some(it => sameIng(it.name, ing));
+
+// ===== 보낸 것 기억 (반영될 때까지 '반영 대기'로 표시) =====
+const SENT_KEY = 'fridge_sent_v1';
+function loadSent() {
+  let a = [];
+  try { a = JSON.parse(localStorage.getItem(SENT_KEY) || '[]'); } catch (e) {}
+  const cut = Date.now() - 8 * 3600 * 1000;   // 3시간마다 반영되므로 8시간이면 충분
+  return a.filter(x => x.at > cut);
+}
+let SENT_ITEMS = new Set(), SENT_COOKED = new Set();
+function refreshSent() {
+  const a = loadSent();
+  SENT_ITEMS = new Set(a.flatMap(x => x.items || []));
+  SENT_COOKED = new Set(a.flatMap(x => x.cooked || []));
+}
+
+// ===== 그리기 =====
+function pillFor(it) {
+  if (SENT_ITEMS.has(keyOf(it))) return '<span class="pill wait">반영 대기</span>';
+  const d = dday(it);
+  if (d != null) {
+    if (d < 0) return '<span class="pill over">' + (-d) + '일 지남</span>';
+    if (d === 0) return '<span class="pill soon">오늘까지</span>';
+    if (d <= 2) return '<span class="pill soon">D-' + d + '</span>';
+    if (d <= SOON) return '<span class="pill">D-' + d + '</span>';
+  }
+  if (it.low) return '<span class="pill low">거의 다 씀</span>';
+  if (d != null && d <= 14) return '<span class="pill">D-' + d + '</span>';
+  return '';
+}
+function itemRow(it, showLoc) {
+  const k = keyOf(it);
+  const sent = SENT_ITEMS.has(k);
+  const cls = 'item' + (picked.has(k) ? ' on' : '') + (sent ? ' sent' : '');
+  const sub = [it.qty, showLoc && it.loc !== '냉장' ? it.loc : ''].filter(Boolean).join(' · ');
+  return '<button class="' + cls + '" data-key="' + esc(k) + '"' + (sent ? ' disabled' : '') + '>'
+    + '<span class="tick">' + icon('check', 14, 3) + '</span>'
+    + '<span class="item-main"><span class="item-name">' + esc(it.name) + (sub ? '<em>' + esc(sub) + '</em>' : '') + '</span>'
+    + (it.note ? '<div class="item-note">' + esc(it.note) + '</div>' : '') + '</span>'
+    + pillFor(it) + '</button>';
+}
+
+const planDays = () => (fr.plan && fr.plan.days) || [];
+const isDone = day => !!day.done || SENT_COOKED.has(day.date);
+const chipsFor = day => '<div class="chips">' + day.ings.map(i => '<span class="chip' + (hasIng(i) ? '' : ' need') + '">' + esc(i) + '</span>').join('') + '</div>';
+
+function renderTonight() {
+  const box = el('tonight');
+  const t = todayStr();
+  const day = planDays().find(d => d.date === t);
+  if (!day) {
+    const next = planDays().find(d => d.date > t);
+    box.innerHTML = '<div class="label">오늘 저녁</div><div class="dish">식단이 없어요</div>'
+      + '<div class="tip">' + (next ? '다음 식단은 ' + md(next.date) + ' ' + esc(next.dish) + '입니다.' : '다음 업데이트 때 일주일치 저녁을 새로 짭니다. 바로 원하면 가계부방에 "냉장고 식단 다시 짜줘"라고 보내세요.') + '</div>';
+    return;
+  }
+  const need = day.ings.filter(i => !hasIng(i));
+  const on = cooked.has(day.date), done = isDone(day);
+  box.innerHTML = '<div class="label">오늘 저녁 · ' + (+day.date.slice(5, 7)) + '월 ' + (+day.date.slice(8)) + '일 ' + WD[parseDate(day.date).getDay()] + '요일</div>'
+    + '<div class="dish">' + esc(day.dish) + '</div>'
+    + (day.side ? '<div class="side">+ ' + esc(day.side) + '</div>' : '')
+    + chipsFor(day)
+    + (day.tip ? '<div class="tip">' + esc(day.tip) + '</div>' : '')
+    + '<div class="row">'
+    + (done ? '<span class="cooked">✓ 해먹음</span>'
+       : '<button class="cook-btn' + (on ? ' on' : '') + '" data-cook="' + day.date + '">' + (on ? '✓ 해먹었어요' : '해먹었어요') + '</button>')
+    + '<button class="more" onclick="switchTab(\'plan\')">' + (need.length ? '살 것 ' + need.length + '가지' : '재료 다 있어요') + ' · 이번 주' + icon('chevR', 14) + '</button></div>';
+}
+
+function shoppingMap() {
+  const t = todayStr(), m = new Map();
+  planDays().forEach(day => {
+    if (day.date < t || isDone(day)) return;
+    day.ings.forEach(i => { if (!hasIng(i)) { if (!m.has(i)) m.set(i, []); m.get(i).push(day); } });
+  });
+  return m;
+}
+
+function renderTrio() {
+  const soon = fr.items.filter(it => { const d = dday(it); return d != null && d >= 0 && d <= SOON; }).length;
+  const over = fr.items.filter(it => { const d = dday(it); return d != null && d < 0; }).length;
+  const shop = shoppingMap().size + fr.items.filter(it => it.low).length;
+  el('trio').innerHTML = '<div class="stat"><dt>재고</dt><dd>' + fr.items.length + '<small>가지</small></dd></div>'
+    + '<div class="stat' + (soon ? ' warn' : '') + '"><dt>먼저 먹을 것</dt><dd>' + soon + '<small>가지</small></dd></div>'
+    + (over
+       ? '<div class="stat over"><dt>기한 지남</dt><dd>' + over + '<small>가지</small></dd></div>'
+       : '<div class="stat' + (shop ? ' warn' : '') + '"><dt>살 것</dt><dd>' + shop + '<small>가지</small></dd></div>');
+  const dot = el('shopDot');
+  dot.hidden = !shop; dot.textContent = shop;
+}
+
+function renderFirst() {
+  const rows = fr.items.filter(it => { const d = dday(it); return d != null && d <= SOON; });
+  el('firstCard').hidden = !rows.length;
+  if (!rows.length) return;
+  // 임박한 것을 위로, 이미 지난 것은 그 아래에
+  const soon = rows.filter(it => dday(it) >= 0).sort((a, b) => dday(a) - dday(b));
+  const late = rows.filter(it => dday(it) < 0).sort((a, b) => dday(b) - dday(a));
+  el('firstNote').textContent = soon.length ? SOON + '일 안에 먹을 것' : '';
+  el('firstList').innerHTML = soon.map(it => itemRow(it, true)).join('')
+    + (late.length ? '<div class="group-title">기한 지남 · 버릴지 확인<i>' + late.length + '</i></div>' + late.map(it => itemRow(it, true)).join('') : '');
+}
+
+function renderStock() {
+  const counts = { '전체': fr.items.length };
+  LOCS.forEach(l => { counts[l] = fr.items.filter(it => it.loc === l).length; });
+  el('locSeg').innerHTML = ['전체'].concat(LOCS).map(l =>
+    '<button class="' + (l === locFilter ? 'active' : '') + '" data-loc="' + l + '">' + l + '<span>' + counts[l] + '</span></button>').join('');
+  let rows = fr.items.filter(it => locFilter === '전체' || it.loc === locFilter);
+  if (q) rows = rows.filter(it => (it.name + ' ' + (it.note || '') + ' ' + it.cat).toLowerCase().includes(q.toLowerCase()));
+  if (!rows.length) { el('stockList').innerHTML = '<div class="empty">' + (q ? '"' + esc(q) + '"에 맞는 재료가 없어요' : '비어 있어요') + '</div>'; return; }
+  const groups = new Map();
+  rows.forEach(it => { if (!groups.has(it.cat)) groups.set(it.cat, []); groups.get(it.cat).push(it); });
+  const order = [...groups.keys()].sort((a, b) => CAT_ORDER.indexOf(a) - CAT_ORDER.indexOf(b));
+  el('stockList').innerHTML = order.map(g => {
+    const list = groups.get(g).slice().sort((a, b) => {
+      const da = dday(a), db = dday(b);
+      if ((da == null) !== (db == null)) return da == null ? 1 : -1;
+      if (da !== db) return da - db;
+      return a.name.localeCompare(b.name, 'ko');
+    });
+    return '<div class="group-title">' + esc(g) + '<i>' + list.length + '</i></div>' + list.map(it => itemRow(it, locFilter === '전체')).join('');
+  }).join('');
+}
+
+function renderLog() {
+  const log = (fr.log || []).slice().reverse().slice(0, 6);
+  el('logCard').hidden = !log.length;
+  el('logList').innerHTML = log.map(l => '<li><time>' + md(l.at) + ' ' + l.at.slice(11, 16) + '</time><span>' + esc(l.text) + '</span></li>').join('');
+}
+
+function renderPlan() {
+  const days = planDays(), t = todayStr();
+  if (!days.length) {
+    el('planNote').textContent = '';
+    el('planList').innerHTML = '<div class="empty">아직 식단이 없어요. 다음 업데이트 때 일주일치를 짭니다.</div>';
+    el('planMemo').hidden = true;
+    return;
+  }
+  el('planNote').textContent = md(days[0].date) + ' ~ ' + md(days[days.length - 1].date);
+  el('planList').innerHTML = days.map(day => {
+    const dt = parseDate(day.date), done = isDone(day), on = cooked.has(day.date);
+    const cls = 'day' + (day.date === t ? ' today' : '') + (day.date < t && !done ? ' past' : '');
+    const need = day.ings.filter(i => !hasIng(i));
+    return '<div class="' + cls + '"><div class="day-date"><b>' + dt.getDate() + '</b><span>' + (day.date === t ? '오늘' : WD[dt.getDay()] + '요일') + '</span></div><div>'
+      + '<div class="day-dish">' + esc(day.dish) + (done ? '<span class="badge">해먹음</span>' : (!need.length && day.date >= t ? '<span class="badge">재료 다 있음</span>' : '')) + '</div>'
+      + (day.side ? '<div class="day-side">+ ' + esc(day.side) + '</div>' : '')
+      + (done ? '' : chipsFor(day)
+        + (day.tip ? '<div class="day-tip">' + esc(day.tip) + '</div>' : '')
+        + (day.date <= t ? '<button class="done-btn' + (on ? ' on' : '') + '" data-cook="' + day.date + '">' + (on ? '✓ 해먹었어요' : '해먹었어요') + '</button>' : ''))
+      + '</div></div>';
+  }).join('');
+  const note = fr.plan.note;
+  el('planMemo').hidden = false;
+  el('planMemo').innerHTML = (note ? '<p style="font-size:14px;line-height:1.6">' + esc(note) + '</p>' : '')
+    + '<p class="hint"' + (note ? '' : ' style="margin-top:0"') + '>노란 재료는 집에 없어 사야 하는 것입니다. 식단은 일주일치가 끝나면 그때 냉장고에 있는 것으로 새로 짭니다. 중간에 바꾸려면 가계부방에 "냉장고 식단 다시 짜줘"라고 보내세요.</p>';
+}
+
+// 장보기 체크는 이 기기에만 저장 (식단이 바뀌면 초기화)
+const SHOP_KEY = 'fridge_shop_v1';
+function shopChecked() {
+  try {
+    const j = JSON.parse(localStorage.getItem(SHOP_KEY) || '{}');
+    return j.made === (fr.plan && fr.plan.made) ? new Set(j.names || []) : new Set();
+  } catch (e) { return new Set(); }
+}
+function saveShopChecked(set) {
+  try { localStorage.setItem(SHOP_KEY, JSON.stringify({ made: fr.plan && fr.plan.made, names: [...set] })); } catch (e) {}
+}
+function shopRow(name, sub, checked) {
+  return '<button class="shop' + (checked.has(name) ? ' on' : '') + '" data-shop="' + esc(name) + '"><span class="box">' + icon('check', 13, 3) + '</span>'
+    + '<span><div class="shop-name">' + esc(name) + '</div>' + (sub ? '<div class="shop-for">' + esc(sub) + '</div>' : '') + '</span></button>';
+}
+function renderShop() {
+  const m = shoppingMap(), checked = shopChecked();
+  const low = fr.items.filter(it => it.low);
+  el('copyShop').hidden = !(m.size + low.length);
+  el('shopList').innerHTML = m.size
+    ? [...m.entries()].map(([name, days]) => shopRow(name, days.map(d => md(d.date) + ' ' + d.dish).join(', '), checked)).join('')
+    : '<div class="empty">식단 때문에 살 것은 없어요.<br>이번 주 저녁은 집에 있는 재료로 됩니다.</div>';
+  el('lowCard').hidden = !low.length;
+  el('lowList').innerHTML = low.map(it => shopRow(it.name, [it.loc, it.qty, it.note].filter(Boolean).join(' · '), checked)).join('');
+  const pend = fr.pending || [];
+  el('pendCard').hidden = !pend.length;
+  el('pendList').innerHTML = pend.map(p => '<div class="receipt"><div><b>' + esc(p.description.replace(/\s*\(.*$/, '')) + '</b><div class="shop-for">' + md(p.date) + '</div></div><span>' + Number(p.amount).toLocaleString('ko-KR') + '원</span></div>').join('');
+}
+function copyShop() {
+  const lines = [...shoppingMap().keys()].concat(fr.items.filter(it => it.low).map(it => it.name));
+  copyText('장볼 것\n' + lines.map(x => '- ' + x).join('\n'));
+  toast('장보기 목록을 복사했어요');
+}
+
+function renderSendbar() {
+  const n = picked.size, c = cooked.size;
+  el('sendbar').hidden = !(n + c);
+  if (!(n + c)) return;
+  const names = [...picked].map(k => k.split('|')[0]);
+  const parts = [];
+  if (n) parts.push(names[0] + (n > 1 ? ' 외 ' + (n - 1) + '가지' : '') + ' 다 먹음');
+  if (c) parts.push('저녁 ' + c + '끼 해먹음');
+  el('sendTitle').textContent = parts.join(' · ');
+  el('sendSub').textContent = '가계부방에 보내면 반영돼요';
+}
+
+function render() {
+  refreshSent();
+  renderTonight(); renderTrio(); renderFirst(); renderStock(); renderLog(); renderPlan(); renderShop(); renderSendbar();
+  el('lastUpdate').textContent = fr.updated ? '마지막 업데이트 ' + md(fr.updated) + ' ' + fr.updated.slice(11, 16) : '';
+}
+
+// ===== 동작 =====
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.view').forEach(s => { s.hidden = s.id !== 'view-' + tab; });
+  document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  history.replaceState(null, '', '#' + tab);
+  window.scrollTo({ top: 0 });
+}
+document.addEventListener('click', ev => {
+  const it = ev.target.closest('[data-key]');
+  if (it) {
+    if (it.disabled) return;
+    const k = it.dataset.key;
+    picked.has(k) ? picked.delete(k) : picked.add(k);
+    renderFirst(); renderStock(); renderSendbar();
+    return;
+  }
+  const loc = ev.target.closest('[data-loc]');
+  if (loc) { locFilter = loc.dataset.loc; renderStock(); return; }
+  const ck = ev.target.closest('[data-cook]');
+  if (ck) {
+    const d = ck.dataset.cook;
+    cooked.has(d) ? cooked.delete(d) : cooked.add(d);
+    renderTonight(); renderPlan(); renderSendbar();
+    return;
+  }
+  const sh = ev.target.closest('[data-shop]');
+  if (sh) {
+    const set = shopChecked(), n = sh.dataset.shop;
+    set.has(n) ? set.delete(n) : set.add(n);
+    saveShopChecked(set);
+    renderShop();
+  }
+});
+function clearPicks() { picked.clear(); cooked.clear(); render(); }
+
+function buildMessage() {
+  const lines = [];
+  if (picked.size) lines.push('냉장고 다 먹음: ' + [...picked].map(k => { const [n, l] = k.split('|'); return l === '냉장' ? n : n + '(' + l + ')'; }).join(', '));
+  if (cooked.size) lines.push('냉장고 해먹음: ' + planDays().filter(d => cooked.has(d.date)).map(d => md(d.date) + ' ' + d.dish).join(', '));
+  return lines.join('\n');
+}
+function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).catch(() => {}); return; }
+  } catch (e) {}
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); } catch (e) {}
+  ta.remove();
+}
+let toastTimer;
+function toast(msg) {
+  const t = el('toast');
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 3600);
+}
+function sendPicks() {
+  const text = buildMessage();
+  if (!text) return;
+  copyText(text);
+  const sent = loadSent();
+  sent.push({ at: Date.now(), items: [...picked], cooked: [...cooked] });
+  try { localStorage.setItem(SENT_KEY, JSON.stringify(sent)); } catch (e) {}
+  picked.clear(); cooked.clear();
+  render();
+  toast('문구를 복사했어요. 텔레그램에서 가계부방을 골라 보내세요');
+  // 텔레그램 앱의 '보낼 대화 고르기' 화면을 연다. 앱이 안 열리면 복사된 문구를 가계부방에 붙여넣으면 된다
+  location.href = 'tg://msg?text=' + encodeURIComponent(text);
+}
+
+// ===== 비공개 데이터 로딩 (GitHub API + PAT, 가계부와 같은 토큰) =====
+const DATA_REPO = 'whysosary-dot/finance-data';
+const TOKEN_KEY = 'ft_github_pat';
+const getToken = () => localStorage.getItem(TOKEN_KEY) || '';
+
+async function loadData() {
+  const res = await fetch('https://api.github.com/repos/' + DATA_REPO + '/contents/fridge.json?ref=main', {
+    headers: { 'Authorization': 'Bearer ' + getToken(), 'Accept': 'application/vnd.github.raw+json' },
+    cache: 'no-store'
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const j = await res.json();
+  j.items = j.items || []; j.pending = j.pending || []; j.log = j.log || [];
+  return j;
+}
+function showApp(on) {
+  el('lockScreen').hidden = on;
+  el('appContent').hidden = !on;
+  document.body.classList.toggle('locked', !on);
+}
+let lastLoad = 0;
+async function initApp() {
+  if (!getToken()) {
+    el('lockMsg').textContent = '가계부와 같은 GitHub 토큰을 등록하면 냉장고가 보입니다.';
+    showApp(false);
+    return;
+  }
+  el('lockMsg').textContent = '불러오는 중…';
+  showApp(false);
+  try {
+    fr = await loadData();
+    lastLoad = Date.now();
+    showApp(true);
+    render();
+  } catch (e) {
+    showApp(false);
+    el('lockMsg').textContent = '데이터를 불러오지 못했습니다 (' + e.message + '). 토큰 권한(finance-data / Contents 읽기)을 확인하세요.';
+  }
+}
+// 다른 앱에 다녀오면(텔레그램으로 보낸 뒤 등) 새로 불러온다
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && fr && Date.now() - lastLoad > 60000) {
+    lastLoad = Date.now();
+    loadData().then(j => { fr = j; render(); }).catch(() => {});
+  }
+});
+
+// ===== 토큰 모달 =====
+function openTokenModal() {
+  el('tokenInput').value = getToken();
+  el('tokenStatus').textContent = getToken() ? '이 기기에 토큰이 저장되어 있습니다.' : '';
+  el('tokenModal').hidden = false;
+}
+function closeTokenModal() { el('tokenModal').hidden = true; }
+function saveToken() {
+  const v = el('tokenInput').value.trim();
+  if (!v) return;
+  localStorage.setItem(TOKEN_KEY, v);
+  el('tokenStatus').textContent = '저장했습니다.';
+  setTimeout(() => { closeTokenModal(); initApp(); }, 300);
+}
+function deleteToken() {
+  localStorage.removeItem(TOKEN_KEY);
+  el('tokenInput').value = '';
+  el('tokenStatus').textContent = '토큰을 삭제했습니다. 가계부에서도 함께 지워집니다.';
+  fr = null;
+  initApp();
+}
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeTokenModal(); });
+
+// ===== 시작 =====
+document.querySelectorAll('[data-icon]').forEach(n => { n.insertAdjacentHTML('afterbegin', icon(n.dataset.icon, +n.dataset.size || 20)); });
+(function () {
+  const h = location.hash.slice(1);
+  if (['stock', 'plan', 'shop'].includes(h)) {
+    currentTab = h;
+    document.querySelectorAll('.view').forEach(s => { s.hidden = s.id !== 'view-' + h; });
+    document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === h));
+  }
+})();
+initApp();
+</script>
+</body>
+</html>
