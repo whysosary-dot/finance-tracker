@@ -151,6 +151,19 @@ body.locked .tabs-top, body.locked .tabbar, body.locked .sendbar { visibility: h
 .qty-actions .btn { flex: 1; padding: 0 10px; white-space: nowrap; }
 .btn.eat { background: var(--ink); color: #fff; }
 .btn.ghost { background: var(--soft); color: var(--text); }
+.cook-list { max-height: 52vh; overflow-y: auto; margin: 0 -4px; padding: 0 4px; -webkit-overflow-scrolling: touch; }
+.cook-row { padding: 12px 0; border-top: 1px solid var(--line); }
+.cook-row:first-child { border-top: 0; padding-top: 2px; }
+.cook-name { display: flex; align-items: baseline; gap: 8px; font-weight: 600; color: var(--ink); font-size: 15.5px; }
+.cook-name small { font-weight: 400; font-size: 12.5px; color: var(--faint); }
+.cook-name .res { margin-left: auto; font-size: 12.5px; font-weight: 600; color: var(--warn); white-space: nowrap; }
+.cook-ctl { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.cook-ctl button { height: 36px; min-width: 36px; padding: 0 13px; border-radius: 999px; background: var(--soft); color: var(--text); font-size: 14px; font-weight: 500; }
+.cook-ctl button.on { background: var(--accent); color: #fff; font-weight: 600; }
+.cook-ctl button.gone.on { background: var(--ink); }
+.cook-ctl .step { width: 36px; padding: 0; font-size: 20px; line-height: 1; }
+.cook-ctl .val { min-width: 62px; text-align: center; font-weight: 700; color: var(--ink); font-size: 15px; }
+.cook-empty { font-size: 14px; color: var(--sub); padding: 6px 0 4px; line-height: 1.6; }
 .qty-undo { display: block; margin: 12px auto 0; font-size: 13.5px; color: var(--sub); text-decoration: underline; height: 32px; }
 .pill { flex: none; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; background: var(--soft); color: var(--sub); white-space: nowrap; }
 .pill.soon { background: var(--warn-soft); color: var(--warn); }
@@ -392,6 +405,21 @@ body.locked .tabs-top, body.locked .tabbar, body.locked .sendbar { visibility: h
       <button class="btn primary" onclick="saveQty()">남은 양 저장</button>
     </div>
     <button class="qty-undo" id="qtyUndo" onclick="undoQty()">선택 되돌리기</button>
+  </div>
+</div>
+
+<div id="cookModal" class="modal" hidden onclick="if(event.target===this)closeCook()">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cookTitle">
+    <div class="sheet-head">
+      <h3 id="cookTitle"></h3>
+      <button class="icon-btn" onclick="closeCook()" aria-label="닫기" data-icon="x" data-size="20"></button>
+    </div>
+    <div class="qty-now" id="cookNow"></div>
+    <div class="cook-list" id="cookList"></div>
+    <div class="qty-actions">
+      <button class="btn ghost" onclick="closeCook()">취소</button>
+      <button class="btn primary" onclick="saveCook()">해먹음 저장</button>
+    </div>
   </div>
 </div>
 
@@ -808,10 +836,14 @@ document.addEventListener('click', ev => {
   const ck = ev.target.closest('[data-cook]');
   if (ck) {
     const d = ck.dataset.cook;
-    cooked.has(d) ? cooked.delete(d) : (cooked.add(d), swaps.delete(d));
-    renderTonight(); renderPlan(); renderSendbar();
+    if (cooked.has(d)) { cooked.delete(d); renderTonight(); renderPlan(); renderSendbar(); }
+    else openCook(d);      // 어떤 재료를 얼마나 썼는지 고르는 창
     return;
   }
+  const cs = ev.target.closest('[data-cs]');
+  if (cs) { stepCook(cs.dataset.cs, +cs.dataset.d); return; }
+  const cm = ev.target.closest('[data-cm]');
+  if (cm) { setCook(cm.dataset.cm, cm.dataset.v); return; }
   const sw = ev.target.closest('[data-swap]');
   if (sw) {
     const d = sw.dataset.swap;
@@ -823,6 +855,78 @@ document.addEventListener('click', ev => {
   if (sh) { if (!sh.disabled) openShop(sh.dataset.shop); }
 });
 function clearPicks() { picked.clear(); left.clear(); cooked.clear(); bought.clear(); skipped.clear(); swaps.clear(); render(); }
+
+// ===== 해먹었어요 → 쓴 재료와 남은 양 고르기 =====
+let cooking = null;                 // 창에 띄운 식단 날짜
+let cookDraft = new Map();          // name|loc → {mode: 'keep' | 'qty' | 'gone', qty}
+function openCook(date) {
+  const day = planDays().find(d => d.date === date);
+  if (!day) return;
+  cooking = date;
+  cookDraft = new Map();
+  const seen = new Set();
+  day.ings.forEach(ing => fr.items.forEach(it => {
+    const k = keyOf(it);
+    if (seen.has(k) || !sameIng(it.name, ing) || SENT_ITEMS.has(k)) return;
+    seen.add(k);
+    // 재고 탭에서 이미 골라 둔 것이 있으면 그 상태에서 시작한다
+    cookDraft.set(k, picked.has(k) ? { mode: 'gone' } : left.has(k) ? { mode: 'qty', qty: left.get(k).qty } : { mode: 'keep' });
+  }));
+  el('cookTitle').textContent = day.dish + ' 해먹었어요';
+  el('cookNow').textContent = cookDraft.size ? '쓴 재료의 남은 양을 맞춰 주세요. 안 건드린 재료는 그대로 둡니다.' : '';
+  renderCook();
+  el('cookModal').hidden = false;
+}
+function closeCook() { el('cookModal').hidden = true; cooking = null; }
+function renderCook() {
+  if (!cookDraft.size) {
+    el('cookList').innerHTML = '<div class="cook-empty">이 요리 재료 중 재고에 적힌 것이 없어요. 저장하면 해먹은 것만 표시합니다.</div>';
+    return;
+  }
+  el('cookList').innerHTML = [...cookDraft.entries()].map(([k, d]) => {
+    const it = fr.items.find(x => keyOf(x) === k);
+    const m = COUNT_RE.exec(it.qty || '');
+    const res = d.mode === 'gone' ? '다 씀' : d.mode === 'qty' ? d.qty + ' 남음' : '';
+    const kq = esc(k);
+    const chip = (v, label, cls) => '<button class="' + (cls || '') + (d.mode === (v === 'gone' ? 'gone' : v === 'keep' ? 'keep' : 'qty') && (v === 'gone' || v === 'keep' || d.qty === v) ? ' on' : '') + '" data-cm="' + kq + '" data-v="' + v + '">' + label + '</button>';
+    const ctl = m
+      ? '<button class="step" data-cs="' + kq + '" data-d="-1" aria-label="하나 줄이기">−</button>'
+        + '<span class="val">' + esc(d.mode === 'gone' ? '0' + m[2] : d.mode === 'qty' ? d.qty : it.qty) + '</span>'
+        + '<button class="step" data-cs="' + kq + '" data-d="1" aria-label="하나 늘리기">+</button>'
+        + chip('gone', '다 씀', 'gone')
+      : chip('keep', '그대로') + chip('절반', '절반') + chip('조금', '조금') + chip('gone', '다 씀', 'gone');
+    return '<div class="cook-row"><div class="cook-name">' + esc(it.name) + '<small>지금 ' + esc(it.qty || '수량 모름') + ' · ' + it.loc + '</small>'
+      + (res ? '<span class="res">' + esc(res) + '</span>' : '') + '</div><div class="cook-ctl">' + ctl + '</div></div>';
+  }).join('');
+}
+function stepCook(k, dir) {
+  const it = fr.items.find(x => keyOf(x) === k), d = cookDraft.get(k);
+  const m = it && COUNT_RE.exec(it.qty || '');
+  if (!m || !d) return;
+  const cur = d.mode === 'gone' ? 0 : d.mode === 'qty' ? +COUNT_RE.exec(d.qty)[1] : +m[1];
+  const n = Math.max(0, cur + dir);
+  cookDraft.set(k, n === 0 ? { mode: 'gone' } : n === +m[1] ? { mode: 'keep' } : { mode: 'qty', qty: n + m[2] });
+  renderCook();
+}
+function setCook(k, v) {
+  const d = cookDraft.get(k);
+  if (!d) return;
+  const same = (v === 'gone' && d.mode === 'gone') || (d.mode === 'qty' && d.qty === v);
+  cookDraft.set(k, same || v === 'keep' ? { mode: 'keep' } : v === 'gone' ? { mode: 'gone' } : { mode: 'qty', qty: v });   // 같은 걸 다시 누르면 되돌린다
+  renderCook();
+}
+function saveCook() {
+  if (!cooking) return closeCook();
+  cooked.add(cooking); swaps.delete(cooking);
+  cookDraft.forEach((d, k) => {
+    const it = fr.items.find(x => keyOf(x) === k);
+    picked.delete(k); left.delete(k);
+    if (d.mode === 'gone') picked.add(k);
+    else if (d.mode === 'qty') left.set(k, { qty: d.qty, low: d.qty === '조금' || !!(it && it.low) });
+  });
+  closeCook();
+  render();
+}
 
 // ===== 다 먹음 / 남은 양 고르기 =====
 let editing = null;
@@ -876,7 +980,8 @@ function buildMessage() {
   if (left.size) lines.push('냉장고 남은 양: ' + [...left.entries()].map(([k, v]) => nm(k) + ' ' + v.qty + (v.low ? ' [거의 다 씀]' : '')).join(', '));
   if (bought.size) lines.push('냉장고 샀음: ' + [...bought].join(', '));
   if (skipped.size) lines.push('냉장고 안 삼: ' + [...skipped].join(', '));
-  if (cooked.size) lines.push('냉장고 해먹음: ' + planDays().filter(d => cooked.has(d.date)).map(d => md(d.date) + ' ' + d.dish).join(', '));
+  // 쓴 재료는 위의 '다 먹음'·'남은 양' 줄에 직접 고른 것만 반영한다는 표시를 붙인다 (자동 작업이 어림으로 빼지 않게)
+  if (cooked.size) lines.push('냉장고 해먹음: ' + planDays().filter(d => cooked.has(d.date)).map(d => md(d.date) + ' ' + d.dish).join(', ') + ' [쓴 재료 직접 표시]');
   if (swaps.size) lines.push('냉장고 메뉴 바꿔줘: ' + planDays().filter(d => swaps.has(d.date)).map(d => md(d.date) + ' ' + d.dish).join(', '));
   return lines.join('\n');
 }
