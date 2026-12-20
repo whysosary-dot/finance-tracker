@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="냉장고">
-<meta name="theme-color" content="#CFEDE6">
+<meta name="theme-color" content="#EADDF8">
 <meta name="robots" content="noindex, nofollow">
 <link rel="apple-touch-icon" sizes="180x180" href="fridge-icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="fridge-icon-192.png">
@@ -17,21 +17,22 @@
 <style>
 /* 데이터 없는 셸. 재고·식단은 비공개 저장소(finance-data/fridge.json)에서 이 기기의 토큰으로 읽는다. */
 :root {
-  --bg: #EEF5F3;
+  --bg: #F7F0F8;
   --card: #FFFFFF;
-  --ink: #16302B;
-  --text: #35514B;
-  --sub: #6B8580;
-  --faint: #9DB1AC;
-  --line: #DCE9E5;
-  --soft: #E8F2EF;
-  --accent: #129680;
-  --accent-deep: #0C7A68;
-  --accent-soft: #D7F1EA;
-  --warn: #B86A00;
-  --warn-soft: #FDEFD6;
-  --over: #C93A2E;
-  --over-soft: #FCE4E0;
+  --ink: #2E2436;
+  --text: #51435F;
+  --sub: #86759A;
+  --faint: #B3A6C0;
+  --line: #EADFEF;
+  --soft: #F3EAF6;
+  --accent: #8F5BD6;
+  --accent-deep: #6F3FB8;
+  --accent-soft: #EADDF8;
+  --warn: #D0387F;
+  --warn-soft: #FBE1EE;
+  --over: #D9304F;
+  --over-soft: #FCE0E6;
+  --badge: #F6DDEB;
   --round: 'Jua', 'Pretendard Variable', sans-serif;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -55,12 +56,12 @@ svg { display: block; }
 /* ---------- 상단 ---------- */
 .topbar {
   position: sticky; top: 0; z-index: 20;
-  background: rgba(207,237,230,.94);
+  background: rgba(234,221,248,.94);
   -webkit-backdrop-filter: saturate(180%) blur(12px); backdrop-filter: saturate(180%) blur(12px);
   padding-top: env(safe-area-inset-top);
 }
 .topbar-in { max-width: 760px; margin: 0 auto; height: 56px; padding: 0 10px 0 18px; display: flex; align-items: center; gap: 4px; }
-.brand { font-family: var(--round); font-size: 23px; color: var(--ink); margin-right: auto; }
+.brand { font-family: var(--round); font-size: 23px; color: var(--ink); margin-right: auto; display: flex; align-items: center; gap: 8px; }
 .tabs-top { display: none; gap: 4px; margin-right: 12px; }
 .tabs-top button { height: 36px; padding: 0 16px; border-radius: 999px; font-family: var(--round); font-size: 16px; color: var(--sub); }
 .tabs-top button.active { background: #fff; color: var(--accent-deep); }
@@ -79,17 +80,23 @@ body.locked .tabs-top, body.locked .tabbar, body.locked .sendbar { visibility: h
 .foot { max-width: 760px; margin: 0 auto; padding: 0 16px 16px; font-size: 12px; color: var(--faint); text-align: center; }
 
 /* ---------- 오늘 저녁 ---------- */
-.tonight { background: linear-gradient(160deg, #129680 0%, #0E8271 100%); color: #fff; border: 0; position: relative; overflow: hidden; }
-.tonight::after { content: ''; position: absolute; right: -34px; top: -34px; width: 132px; height: 132px; border-radius: 50%; background: rgba(255,255,255,.09); pointer-events: none; }
-.tonight .label { font-size: 13px; opacity: .85; font-weight: 500; }
+.tonight { background: linear-gradient(160deg, #43325A 0%, #2A2035 100%); color: #fff; border: 0; position: relative; overflow: hidden; }
+.tonight::after { content: ''; position: absolute; right: -34px; top: -34px; width: 132px; height: 132px; border-radius: 50%; background: rgba(245,143,190,.16); pointer-events: none; }
+.tonight .head { position: relative; z-index: 1; }
+.tonight.has-mascot .head { padding-right: 72px; min-height: 62px; }
+.tonight .mascot-badge { position: absolute; right: 16px; top: 16px; z-index: 1; width: 62px; height: 62px; }
+.mascot-badge { flex: none; border-radius: 50%; background: var(--badge); display: grid; place-items: center; overflow: hidden; }
+.mascot-badge img { width: 82%; height: auto; transform: translateY(3%); pointer-events: none; -webkit-user-select: none; user-select: none; }
+.brand .mascot-badge { width: 34px; height: 34px; }
+.tonight .label { font-size: 13px; color: #F7B6D4; font-weight: 600; }
 .tonight .dish { font-family: var(--round); font-size: 30px; line-height: 1.2; margin-top: 2px; }
 .tonight .side { font-size: 14.5px; opacity: .92; margin-top: 2px; }
 .tonight .tip { font-size: 13.5px; line-height: 1.55; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.22); opacity: .95; }
 .tonight .chips { margin-top: 12px; }
-.tonight .chip { background: rgba(255,255,255,.18); color: #fff; }
-.tonight .chip.need { background: #FFE4A8; color: #6B4300; }
+.tonight .chip { background: rgba(255,255,255,.14); color: #fff; }
+.tonight .chip.need { background: #FFD3E6; color: #8A1F52; }
 .tonight .row { display: flex; align-items: center; gap: 10px; margin-top: 14px; position: relative; z-index: 1; }
-.tonight .cook-btn { height: 40px; padding: 0 16px; border-radius: 999px; background: #fff; color: var(--accent-deep); font-weight: 600; font-size: 14px; white-space: nowrap; }
+.tonight .cook-btn { height: 40px; padding: 0 16px; border-radius: 999px; background: #F7A9CB; color: #3A0F25; font-weight: 700; font-size: 14px; white-space: nowrap; }
 .tonight .cook-btn.on { background: rgba(255,255,255,.22); color: #fff; }
 .tonight .cooked { height: 40px; display: inline-flex; align-items: center; font-weight: 600; font-size: 14px; }
 .tonight .more { font-size: 13.5px; opacity: .92; margin-left: auto; display: inline-flex; align-items: center; text-align: right; }
@@ -111,7 +118,7 @@ body.locked .tabs-top, body.locked .tabbar, body.locked .sendbar { visibility: h
 /* ---------- 재고 목록 ---------- */
 .seg { display: flex; background: var(--soft); border-radius: 999px; padding: 3px; }
 .seg button { flex: 1; height: 34px; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--sub); white-space: nowrap; }
-.seg button.active { background: #fff; color: var(--accent-deep); font-weight: 600; box-shadow: 0 1px 2px rgba(20,60,50,.12); }
+.seg button.active { background: #fff; color: var(--accent-deep); font-weight: 600; box-shadow: 0 1px 2px rgba(60,40,80,.14); }
 .seg button span { font-size: 12px; opacity: .7; margin-left: 3px; }
 .search { position: relative; margin-top: 10px; }
 .search input { width: 100%; height: 42px; border: 1px solid var(--line); border-radius: 999px; padding: 0 16px 0 40px; font: inherit; font-size: 16px; color: var(--ink); outline: none; background: #fff; -webkit-appearance: none; }
@@ -122,7 +129,7 @@ body.locked .tabs-top, body.locked .tabbar, body.locked .sendbar { visibility: h
 .group-title i { font-style: normal; font-weight: 500; color: var(--faint); margin-left: 4px; }
 .item { display: flex; align-items: center; gap: 10px; padding: 10px 0; width: 100%; text-align: left; border-bottom: 1px solid var(--soft); }
 .item:last-child { border-bottom: 0; }
-.tick { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #C5D8D3; display: grid; place-items: center; color: transparent; transition: background .12s, border-color .12s; }
+.tick { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #D5C8E0; display: grid; place-items: center; color: transparent; transition: background .12s, border-color .12s; }
 .item.on .tick { background: var(--accent); border-color: var(--accent); color: #fff; }
 .item-main { flex: 1; min-width: 0; }
 .item-name { color: var(--ink); font-weight: 600; font-size: 15px; }
@@ -148,7 +155,7 @@ body.locked .tabs-top, body.locked .tabbar, body.locked .sendbar { visibility: h
 .pill { flex: none; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; background: var(--soft); color: var(--sub); white-space: nowrap; }
 .pill.soon { background: var(--warn-soft); color: var(--warn); }
 .pill.over { background: var(--over-soft); color: var(--over); }
-.pill.low { background: #EAEAF7; color: #5A5AA8; }
+.pill.low { background: #ECE8F1; color: #6B5F7A; }
 .pill.wait { background: var(--accent-soft); color: var(--accent-deep); }
 .hint { font-size: 12.5px; color: var(--faint); margin-top: 10px; line-height: 1.55; }
 
@@ -173,7 +180,7 @@ body.locked .tabs-top, body.locked .tabbar, body.locked .sendbar { visibility: h
 /* ---------- 장보기 ---------- */
 .shop { display: flex; align-items: center; gap: 10px; padding: 11px 0; width: 100%; text-align: left; border-bottom: 1px solid var(--soft); }
 .shop:last-child { border-bottom: 0; }
-.shop .box { flex: none; width: 22px; height: 22px; border-radius: 7px; border: 2px solid #C5D8D3; display: grid; place-items: center; color: transparent; }
+.shop .box { flex: none; width: 22px; height: 22px; border-radius: 7px; border: 2px solid #D5C8E0; display: grid; place-items: center; color: transparent; }
 .shop.on .box { background: var(--accent); border-color: var(--accent); color: #fff; }
 .shop.on .shop-name, .shop.no .shop-name, .shop.sent .shop-name { text-decoration: line-through; color: var(--faint); }
 .shop.no .box { background: var(--faint); border-color: var(--faint); color: #fff; }
@@ -208,16 +215,16 @@ body.locked .tabs-top, body.locked .tabbar, body.locked .sendbar { visibility: h
   position: fixed; left: 10px; right: 10px; bottom: calc(68px + env(safe-area-inset-bottom)); z-index: 35;
   max-width: 560px; margin: 0 auto;
   background: var(--ink); color: #fff; border-radius: 18px; padding: 12px 12px 12px 16px;
-  display: flex; align-items: center; gap: 6px; box-shadow: 0 8px 24px rgba(10,40,34,.28);
+  display: flex; align-items: center; gap: 6px; box-shadow: 0 8px 24px rgba(46,36,54,.32);
 }
 .sendbar .txt { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.35; color: rgba(255,255,255,.7); }
 .sendbar .txt b { font-size: 14px; line-height: 1.35; color: #fff; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .sendbar .txt span { display: none; }
 @media (min-width: 480px) { .sendbar .txt span { display: block; } }
 .sendbar button { flex: none; height: 38px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 600; white-space: nowrap; }
-.sendbar .go { background: #3BC7AE; color: #06332B; }
+.sendbar .go { background: #F58FBE; color: #3A0F25; }
 .sendbar .cancel { color: rgba(255,255,255,.75); padding: 0 8px; }
-.toast { position: fixed; left: 50%; bottom: calc(140px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; background: rgba(22,48,43,.94); color: #fff; font-size: 13.5px; padding: 10px 16px; border-radius: 16px; width: max-content; max-width: 88vw; text-align: center; }
+.toast { position: fixed; left: 50%; bottom: calc(140px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; background: rgba(46,36,54,.95); color: #fff; font-size: 13.5px; padding: 10px 16px; border-radius: 16px; width: max-content; max-width: 88vw; text-align: center; }
 
 /* ---------- 하단 탭 ---------- */
 .tabbar {
@@ -267,7 +274,7 @@ body.locked .tabs-top, body.locked .tabbar, body.locked .sendbar { visibility: h
 
 <header class="topbar">
   <div class="topbar-in">
-    <div class="brand">냉장고</div>
+    <div class="brand"><span class="mascot-badge" hidden><img class="mascot" alt=""></span>냉장고</div>
     <nav class="tabs-top" aria-label="화면">
       <button data-tab="stock" class="active" onclick="switchTab('stock')">재고</button>
       <button data-tab="plan" onclick="switchTab('plan')">식단</button>
@@ -521,21 +528,52 @@ const planDays = () => (fr.plan && fr.plan.days) || [];
 const isDone = day => !!day.done || SENT_COOKED.has(day.date);
 const chipsFor = day => '<div class="chips">' + day.ings.map(i => '<span class="chip' + (hasIng(i) ? '' : ' need') + '">' + esc(i) + '</span>').join('') + '</div>';
 
+// 테마 캐릭터 그림: 비공개 저장소에만 있고(토큰 필요, 개인용), 한 번 받으면 이 기기에 저장해 둔다
+const MASCOT_KEY = 'fr_mascot_kuromi_v1';
+let mascotSrc = '';
+async function loadMascot() {
+  try {
+    let src = localStorage.getItem(MASCOT_KEY);
+    if (!src) {
+      const res = await fetch('https://api.github.com/repos/' + DATA_REPO + '/contents/assets/kuromi.png?ref=main', {
+        headers: { 'Authorization': 'Bearer ' + getToken(), 'Accept': 'application/vnd.github.raw+json' }
+      });
+      if (!res.ok) return;
+      const blob = await res.blob();
+      src = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
+      src = src.replace(/^data:[^;]*;/, 'data:image/png;');
+      try { localStorage.setItem(MASCOT_KEY, src); } catch (e) {}
+    }
+    mascotSrc = src;
+    document.querySelectorAll('.brand .mascot-badge').forEach(b => { b.querySelector('img').src = src; b.hidden = false; });
+    if (fr) renderTonight();
+  } catch (e) {}
+}
+function hideMascot() {
+  try { localStorage.removeItem(MASCOT_KEY); } catch (e) {}
+  mascotSrc = '';
+  document.querySelectorAll('.brand .mascot-badge').forEach(b => { b.hidden = true; b.querySelector('img').removeAttribute('src'); });
+}
+function mascotBadge() {
+  el('tonight').classList.toggle('has-mascot', !!mascotSrc);
+  return mascotSrc ? '<span class="mascot-badge"><img alt="" src="' + mascotSrc + '"></span>' : '';
+}
+
 function renderTonight() {
   const box = el('tonight');
   const t = todayStr();
   const day = planDays().find(d => d.date === t);
   if (!day) {
     const next = planDays().find(d => d.date > t);
-    box.innerHTML = '<div class="label">오늘 저녁</div><div class="dish">식단이 없어요</div>'
+    box.innerHTML = mascotBadge() + '<div class="head"><div class="label">오늘 저녁</div><div class="dish">식단이 없어요</div></div>'
       + '<div class="tip">' + (next ? '다음 식단은 ' + md(next.date) + ' ' + esc(next.dish) + '입니다.' : '다음 업데이트 때 일주일치 저녁을 새로 짭니다. 바꾸고 싶은 게 있으면 가계부방에 "냉장고 식단 다시 짜줘"라고 보내세요.') + '</div>';
     return;
   }
   const need = day.ings.filter(i => !hasIng(i));
   const on = cooked.has(day.date), done = isDone(day);
-  box.innerHTML = '<div class="label">오늘 저녁 · ' + (+day.date.slice(5, 7)) + '월 ' + (+day.date.slice(8)) + '일 ' + WD[parseDate(day.date).getDay()] + '요일</div>'
+  box.innerHTML = mascotBadge() + '<div class="head"><div class="label">오늘 저녁 · ' + (+day.date.slice(5, 7)) + '월 ' + (+day.date.slice(8)) + '일 ' + WD[parseDate(day.date).getDay()] + '요일</div>'
     + '<div class="dish">' + esc(day.dish) + '</div>'
-    + (day.side ? '<div class="side">+ ' + esc(day.side) + '</div>' : '')
+    + (day.side ? '<div class="side">+ ' + esc(day.side) + '</div>' : '') + '</div>'
     + chipsFor(day)
     + (day.tip ? '<div class="tip">' + esc(day.tip) + '</div>' : '')
     + '<div class="row">'
@@ -886,6 +924,7 @@ async function initApp() {
     lastLoad = Date.now();
     showApp(true);
     render();
+    loadMascot();
   } catch (e) {
     showApp(false);
     el('lockMsg').textContent = '데이터를 불러오지 못했습니다 (' + e.message + '). 토큰 권한(finance-data / Contents 읽기)을 확인하세요.';
@@ -915,6 +954,7 @@ function saveToken() {
 }
 function deleteToken() {
   localStorage.removeItem(TOKEN_KEY);
+  hideMascot();
   el('tokenInput').value = '';
   el('tokenStatus').textContent = '토큰을 삭제했습니다. 가계부에서도 함께 지워집니다.';
   fr = null;

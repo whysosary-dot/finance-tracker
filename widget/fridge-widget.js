@@ -14,7 +14,7 @@ const DATA_URL = 'https://api.github.com/repos/whysosary-dot/finance-data/conten
 const SITE_URL = 'https://whysosary-dot.github.io/finance-tracker/fridge.html';
 const KEY = 'ft_github_pat';
 const RESET_TOKEN = false;
-const VERSION = '2026-12-20.3';
+const VERSION = '2026-12-20.4';
 const SOON = 4;   // 며칠 안에 먹어야 '먼저 먹을 것'에 올리는가 (사이트와 같은 값)
 
 // 캐릭터 이미지는 비공개 finance-data 저장소 assets/ 에만 있다 (개인용). 한 번 받으면 기기에 캐시 (가계부 위젯과 같은 캐시).
@@ -319,7 +319,7 @@ function largeWidget(w, s, icon) {
     text(r, d.dish, Font.mediumSystemFont(13.5), C.ink, 1, 0.8);
     r.addSpacer();
     if (d.done) text(r, '✓', Font.semiboldSystemFont(12), C.accent);
-    else if (d.need.length) tag(r, '+' + d.need.length, C.warn, C.warnSoft);
+    else if (d.need.length) tag(r, '살 것 ' + d.need.length, C.warn, C.warnSoft);   // 이 요리에 사야 하는 재료 수
   });
   w.addSpacer(8);
 
