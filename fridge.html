@@ -175,6 +175,11 @@ body.locked .tabs-top, body.locked .tabbar, body.locked .sendbar { visibility: h
 .day-tip { font-size: 13px; color: var(--sub); margin-top: 8px; line-height: 1.55; }
 .done-btn { margin-top: 10px; height: 34px; padding: 0 14px; border-radius: 999px; background: var(--soft); color: var(--text); font-size: 13.5px; font-weight: 500; }
 .done-btn.on { background: var(--accent); color: #fff; }
+.day-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.swap-btn { margin-top: 10px; height: 34px; padding: 0 13px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); font-size: 13.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+.swap-btn.on { background: var(--warn); color: #fff; }
+.day-was { font-size: 12.5px; color: var(--faint); margin-top: 3px; }
+.badge.wait { background: var(--warn-soft); color: var(--warn); }
 .badge { font-size: 12px; font-weight: 600; height: 22px; padding: 0 8px; border-radius: 999px; display: inline-flex; align-items: center; background: var(--accent-soft); color: var(--accent-deep); white-space: nowrap; }
 
 /* ---------- 장보기 ---------- */
@@ -453,6 +458,7 @@ let q = '';
 const picked = new Set();   // 다 먹었다고 체크한 재고 (name|loc)
 const left = new Map();     // 남은 양을 고친 재고 (name|loc → {qty, low})
 const cooked = new Set();   // 해먹었다고 체크한 식단 날짜
+const swaps = new Set();    // 다른 메뉴로 바꿔 달라고 고른 식단 날짜
 const bought = new Set();   // 장보기에서 '샀어요'로 고른 이름
 const skipped = new Set();  // 장보기에서 '안 살래요'로 고른 이름
 const LOCS = ['냉장', '냉동', '실온'];
@@ -485,13 +491,14 @@ function loadSent() {
   const cut = Math.max(Date.now() - 12 * 3600 * 1000, fr && fr.updated ? Date.parse(fr.updated) || 0 : 0);
   return a.filter(x => x.at > cut);
 }
-let SENT_ITEMS = new Set(), SENT_LEFT = new Set(), SENT_COOKED = new Set(), SENT_SHOP = new Set();
+let SENT_ITEMS = new Set(), SENT_LEFT = new Set(), SENT_COOKED = new Set(), SENT_SHOP = new Set(), SENT_SWAP = new Set();
 function refreshSent() {
   const a = loadSent();
   SENT_ITEMS = new Set(a.flatMap(x => x.items || []));
   SENT_LEFT = new Set(a.flatMap(x => x.left || []));
   SENT_SHOP = new Set(a.flatMap(x => x.shop || []));
   SENT_COOKED = new Set(a.flatMap(x => x.cooked || []));
+  SENT_SWAP = new Set(a.flatMap(x => x.swap || []));   // '날짜|요리' — 요리가 바뀌면 저절로 풀린다
 }
 
 // ===== 그리기 =====
@@ -670,20 +677,25 @@ function renderPlan() {
   el('planNote').textContent = md(days[0].date) + ' ~ ' + md(days[days.length - 1].date);
   el('planList').innerHTML = days.map(day => {
     const dt = parseDate(day.date), done = isDone(day), on = cooked.has(day.date);
+    const sw = swaps.has(day.date), swWait = SENT_SWAP.has(day.date + '|' + day.dish), was = (day.was || []).slice(-1)[0];
     const cls = 'day' + (day.date === t ? ' today' : '') + (day.date < t && !done ? ' past' : '');
     const need = day.ings.filter(i => !hasIng(i));
     return '<div class="' + cls + '"><div class="day-date"><b>' + dt.getDate() + '</b><span>' + (day.date === t ? '오늘' : WD[dt.getDay()] + '요일') + '</span></div><div>'
-      + '<div class="day-dish">' + esc(day.dish) + (done ? '<span class="badge">해먹음</span>' : (!need.length && day.date >= t ? '<span class="badge">재료 다 있음</span>' : '')) + '</div>'
+      + '<div class="day-dish">' + esc(day.dish) + (done ? '<span class="badge">해먹음</span>' : swWait ? '<span class="badge wait">새 메뉴 추천 대기</span>' : (!need.length && day.date >= t ? '<span class="badge">재료 다 있음</span>' : '')) + '</div>'
       + (day.side ? '<div class="day-side">+ ' + esc(day.side) + '</div>' : '')
+      + (was && !done ? '<div class="day-was">' + esc(was) + ' 대신 추천한 메뉴</div>' : '')
       + (done ? '' : chipsFor(day)
         + (day.tip ? '<div class="day-tip">' + esc(day.tip) + '</div>' : '')
-        + (day.date <= t ? '<button class="done-btn' + (on ? ' on' : '') + '" data-cook="' + day.date + '">' + (on ? '✓ 해먹었어요' : '해먹었어요') + '</button>' : ''))
+        + '<div class="day-acts">'
+        + (day.date <= t ? '<button class="done-btn' + (on ? ' on' : '') + '" data-cook="' + day.date + '">' + (on ? '✓ 해먹었어요' : '해먹었어요') + '</button>' : '')
+        + (day.date >= t && !swWait ? '<button class="swap-btn' + (sw ? ' on' : '') + '" data-swap="' + day.date + '">' + (sw ? '✓ 다른 메뉴 추천받기' : '↻ 다른 메뉴 추천') + '</button>' : '')
+        + '</div>')
       + '</div></div>';
   }).join('');
   const note = fr.plan.note;
   el('planMemo').hidden = false;
   el('planMemo').innerHTML = (note ? '<p style="font-size:14px;line-height:1.6">' + esc(note) + '</p>' : '')
-    + '<p class="hint"' + (note ? '' : ' style="margin-top:0"') + '>노란 재료는 집에 없어 사야 하는 것입니다. 식단은 일주일치가 끝나면 그때 냉장고에 있는 것으로 새로 짭니다. 중간에 바꾸려면 가계부방에 "냉장고 식단 다시 짜줘"라고 보내세요.</p>';
+    + '<p class="hint"' + (note ? '' : ' style="margin-top:0"') + '>노란 재료는 집에 없어 사야 하는 것입니다. 마음에 안 드는 날은 "다른 메뉴 추천"을 눌러 보내면 그날만 새 메뉴로 바뀝니다. 일주일치를 통째로 다시 짜려면 가계부방에 "냉장고 식단 다시 짜줘"라고 보내세요.</p>';
 }
 
 const wonK = n => Number(n).toLocaleString('ko-KR') + '원';
@@ -753,9 +765,9 @@ function pickShop(what) {
 }
 
 function renderSendbar() {
-  const n = picked.size, l = left.size, c = cooked.size, b = bought.size, k = skipped.size;
-  el('sendbar').hidden = !(n + l + c + b + k);
-  if (!(n + l + c + b + k)) return;
+  const n = picked.size, l = left.size, c = cooked.size, b = bought.size, k = skipped.size, w = swaps.size;
+  el('sendbar').hidden = !(n + l + c + b + k + w);
+  if (!(n + l + c + b + k + w)) return;
   const names = [...picked].map(k => k.split('|')[0]);
   const parts = [];
   if (n) parts.push(names[0] + (n > 1 ? ' 외 ' + (n - 1) + '가지' : '') + ' 다 먹음');
@@ -763,6 +775,7 @@ function renderSendbar() {
   if (c) parts.push('저녁 ' + c + '끼 해먹음');
   if (b) parts.push([...bought][0] + (b > 1 ? ' 외 ' + (b - 1) + '가지' : '') + ' 샀음');
   if (k) parts.push([...skipped][0] + (k > 1 ? ' 외 ' + (k - 1) + '가지' : '') + ' 안 삼');
+  if (w) { const d = planDays().find(x => swaps.has(x.date)); parts.push(w === 1 && d ? d.dish + ' 다른 메뉴로' : '메뉴 ' + w + '끼 다시 추천'); }
   el('sendTitle').textContent = parts.join(' · ');
   el('sendSub').textContent = '가계부방에 보내면 3시간 안에 반영';
 }
@@ -795,14 +808,21 @@ document.addEventListener('click', ev => {
   const ck = ev.target.closest('[data-cook]');
   if (ck) {
     const d = ck.dataset.cook;
-    cooked.has(d) ? cooked.delete(d) : cooked.add(d);
+    cooked.has(d) ? cooked.delete(d) : (cooked.add(d), swaps.delete(d));
+    renderTonight(); renderPlan(); renderSendbar();
+    return;
+  }
+  const sw = ev.target.closest('[data-swap]');
+  if (sw) {
+    const d = sw.dataset.swap;
+    swaps.has(d) ? swaps.delete(d) : (swaps.add(d), cooked.delete(d));
     renderTonight(); renderPlan(); renderSendbar();
     return;
   }
   const sh = ev.target.closest('[data-shop]');
   if (sh) { if (!sh.disabled) openShop(sh.dataset.shop); }
 });
-function clearPicks() { picked.clear(); left.clear(); cooked.clear(); bought.clear(); skipped.clear(); render(); }
+function clearPicks() { picked.clear(); left.clear(); cooked.clear(); bought.clear(); skipped.clear(); swaps.clear(); render(); }
 
 // ===== 다 먹음 / 남은 양 고르기 =====
 let editing = null;
@@ -857,6 +877,7 @@ function buildMessage() {
   if (bought.size) lines.push('냉장고 샀음: ' + [...bought].join(', '));
   if (skipped.size) lines.push('냉장고 안 삼: ' + [...skipped].join(', '));
   if (cooked.size) lines.push('냉장고 해먹음: ' + planDays().filter(d => cooked.has(d.date)).map(d => md(d.date) + ' ' + d.dish).join(', '));
+  if (swaps.size) lines.push('냉장고 메뉴 바꿔줘: ' + planDays().filter(d => swaps.has(d.date)).map(d => md(d.date) + ' ' + d.dish).join(', '));
   return lines.join('\n');
 }
 function copyText(text) {
@@ -881,9 +902,10 @@ function sendPicks() {
   if (!text) return;
   copyText(text);
   const sent = loadSent();
-  sent.push({ at: Date.now(), items: [...picked], left: [...left.keys()], cooked: [...cooked], shop: [...bought, ...skipped] });
+  sent.push({ at: Date.now(), items: [...picked], left: [...left.keys()], cooked: [...cooked], shop: [...bought, ...skipped],
+    swap: planDays().filter(d => swaps.has(d.date)).map(d => d.date + '|' + d.dish) });
   try { localStorage.setItem(SENT_KEY, JSON.stringify(sent)); } catch (e) {}
-  picked.clear(); left.clear(); cooked.clear(); bought.clear(); skipped.clear();
+  picked.clear(); left.clear(); cooked.clear(); bought.clear(); skipped.clear(); swaps.clear();
   render();
   toast('문구를 복사했어요. 텔레그램에서 가계부방을 골라 보내세요. 3시간 안에 반영됩니다');
   // 텔레그램 앱의 '보낼 대화 고르기' 화면을 연다. 앱이 안 열리면 복사된 문구를 가계부방에 붙여넣으면 된다
