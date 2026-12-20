@@ -143,6 +143,7 @@ body.locked .tabs-top, body.locked .tabbar, body.locked .sendbar { visibility: h
 .qty-actions { display: flex; gap: 8px; margin-top: 18px; }
 .qty-actions .btn { flex: 1; padding: 0 10px; white-space: nowrap; }
 .btn.eat { background: var(--ink); color: #fff; }
+.btn.ghost { background: var(--soft); color: var(--text); }
 .qty-undo { display: block; margin: 12px auto 0; font-size: 13.5px; color: var(--sub); text-decoration: underline; height: 32px; }
 .pill { flex: none; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; background: var(--soft); color: var(--sub); white-space: nowrap; }
 .pill.soon { background: var(--warn-soft); color: var(--warn); }
@@ -174,8 +175,19 @@ body.locked .tabs-top, body.locked .tabbar, body.locked .sendbar { visibility: h
 .shop:last-child { border-bottom: 0; }
 .shop .box { flex: none; width: 22px; height: 22px; border-radius: 7px; border: 2px solid #C5D8D3; display: grid; place-items: center; color: transparent; }
 .shop.on .box { background: var(--accent); border-color: var(--accent); color: #fff; }
-.shop.on .shop-name { text-decoration: line-through; color: var(--faint); }
+.shop.on .shop-name, .shop.no .shop-name, .shop.sent .shop-name { text-decoration: line-through; color: var(--faint); }
+.shop.no .box { background: var(--faint); border-color: var(--faint); color: #fff; }
+.shop.sent { opacity: .65; cursor: default; }
+.shop-main { flex: 1; min-width: 0; }
 .shop-name { font-weight: 600; color: var(--ink); }
+.shop-name em { font-style: normal; font-weight: 400; color: var(--sub); margin-left: 6px; font-size: 13.5px; }
+.shop-price { flex: none; font-size: 13.5px; color: var(--sub); white-space: nowrap; }
+.budget-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.budget-top b { font-family: var(--round); font-weight: 400; font-size: 26px; color: var(--ink); }
+.budget-top span { font-size: 13px; color: var(--sub); white-space: nowrap; }
+.budget-bar { height: 8px; border-radius: 999px; background: var(--soft); margin-top: 10px; overflow: hidden; }
+.budget-bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+.budget-bar i.over { background: var(--warn); }
 .shop-for { font-size: 12.5px; color: var(--faint); margin-top: 1px; }
 .text-btn { font-size: 13px; color: var(--accent-deep); font-weight: 600; }
 .receipt { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--soft); font-size: 14px; }
@@ -287,7 +299,8 @@ body.locked .tabs-top, body.locked .tabbar, body.locked .sendbar { visibility: h
       <ol class="how">
         <li data-n="1">장 본 <b>영수증</b>이나 <b>재료 사진</b>을 텔레그램 가계부방에 올리면 다음 날 아침에 들어갑니다. 재고는 하루 한 번, 아침에 갱신됩니다.</li>
         <li data-n="2">가계부에 식재료 결제가 잡히면 품목이 보이는 만큼 자동으로 추가됩니다.</li>
-        <li data-n="3">다 먹었거나 양이 줄어든 건 위 목록에서 눌러 <b>다 먹음</b>이나 <b>남은 양</b>을 고른 뒤 <b>텔레그램 전송</b>. 직접 <code>냉장고 다 먹음: 계란, 두부</code>라고 써도 됩니다.</li>
+        <li data-n="3">장 본 건 <b>장보기</b> 탭에서 눌러 <b>샀어요</b>, 안 살 건 <b>안 살래요</b>를 고르고 <b>텔레그램 전송</b>.</li>
+        <li data-n="4">다 먹었거나 양이 줄어든 건 위 목록에서 눌러 <b>다 먹음</b>이나 <b>남은 양</b>을 고른 뒤 <b>텔레그램 전송</b>. 직접 <code>냉장고 다 먹음: 계란, 두부</code>라고 써도 됩니다.</li>
       </ol>
     </div>
     <div class="card" id="logCard" hidden>
@@ -307,6 +320,7 @@ body.locked .tabs-top, body.locked .tabbar, body.locked .sendbar { visibility: h
 
   <!-- 장보기 -->
   <section class="view" id="view-shop" hidden>
+    <div class="card" id="budgetCard" hidden></div>
     <div class="card">
       <div class="card-head"><h2 class="card-title">살 것</h2><button class="text-btn" id="copyShop" onclick="copyShop()">목록 복사</button></div>
       <div id="shopList"></div>
@@ -369,6 +383,21 @@ body.locked .tabs-top, body.locked .tabbar, body.locked .sendbar { visibility: h
   </div>
 </div>
 
+<div id="shopModal" class="modal" hidden onclick="if(event.target===this)closeShop()">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
+    <div class="sheet-head">
+      <h3 id="shopTitle"></h3>
+      <button class="icon-btn" onclick="closeShop()" aria-label="닫기" data-icon="x" data-size="20"></button>
+    </div>
+    <div class="qty-now" id="shopNow"></div>
+    <div class="qty-actions" style="margin-top:4px">
+      <button class="btn ghost" onclick="pickShop('skip')">안 살래요</button>
+      <button class="btn primary" onclick="pickShop('buy')">샀어요</button>
+    </div>
+    <button class="qty-undo" id="shopUndo" onclick="pickShop('undo')">선택 되돌리기</button>
+  </div>
+</div>
+
 <div id="tokenModal" class="modal" hidden onclick="if(event.target===this)closeTokenModal()">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tokenTitle">
     <div class="sheet-head">
@@ -417,6 +446,8 @@ let q = '';
 const picked = new Set();   // 다 먹었다고 체크한 재고 (name|loc)
 const left = new Map();     // 남은 양을 고친 재고 (name|loc → {qty, low})
 const cooked = new Set();   // 해먹었다고 체크한 식단 날짜
+const bought = new Set();   // 장보기에서 '샀어요'로 고른 이름
+const skipped = new Set();  // 장보기에서 '안 살래요'로 고른 이름
 const LOCS = ['냉장', '냉동', '실온'];
 const CAT_ORDER = ['채소', '과일', '육류', '수산', '유제품·계란', '두부·콩', '반찬·김치', '냉동식품', '면·즉석', '쌀·곡물', '양념·소스', '음료', '간식', '아기식', '기타'];
 
@@ -447,11 +478,12 @@ function loadSent() {
   const cut = Math.max(Date.now() - 36 * 3600 * 1000, fr && fr.updated ? Date.parse(fr.updated) || 0 : 0);
   return a.filter(x => x.at > cut);
 }
-let SENT_ITEMS = new Set(), SENT_LEFT = new Set(), SENT_COOKED = new Set();
+let SENT_ITEMS = new Set(), SENT_LEFT = new Set(), SENT_COOKED = new Set(), SENT_SHOP = new Set();
 function refreshSent() {
   const a = loadSent();
   SENT_ITEMS = new Set(a.flatMap(x => x.items || []));
   SENT_LEFT = new Set(a.flatMap(x => x.left || []));
+  SENT_SHOP = new Set(a.flatMap(x => x.shop || []));
   SENT_COOKED = new Set(a.flatMap(x => x.cooked || []));
 }
 
@@ -516,9 +548,24 @@ function shoppingMap() {
   const t = todayStr(), m = new Map();
   planDays().forEach(day => {
     if (day.date < t || isDone(day)) return;
-    day.ings.forEach(i => { if (!hasIng(i)) { if (!m.has(i)) m.set(i, []); m.get(i).push(day); } });
+    day.ings.forEach(i => { if (!hasIng(i) && !isSkipped(i)) { if (!m.has(i)) m.set(i, []); m.get(i).push(day); } });
   });
   return m;
+}
+// 사지 않기로 해서 장보기에서 뺀 재료 (새 식단이 나오면 초기화된다)
+const isSkipped = ing => (fr.skip || []).some(s => sameIng(s, ing));
+// 식단에 적힌 예상 가격 {qty, price}
+function priceOf(name) {
+  const pr = (fr.plan && fr.plan.prices) || {};
+  for (const k in pr) if (sameIng(k, name)) return typeof pr[k] === 'object' ? pr[k] : { price: pr[k] };
+  return {};
+}
+// 장보기 줄: 식단에 필요한데 없는 것 + 거의 다 쓴 것
+function shopRows() {
+  const m = shoppingMap();
+  const need = [...m.entries()].map(([name, days]) => Object.assign({ name: name, kind: 'need', sub: days.map(d => md(d.date) + ' ' + d.dish).join(', ') }, priceOf(name)));
+  const low = fr.items.filter(it => it.low && !m.has(it.name)).map(it => Object.assign({ name: it.name, kind: 'low', sub: ['지금 ' + (it.qty || '조금'), it.loc].join(' · ') }, priceOf(it.name)));
+  return need.concat(low);
 }
 
 function renderTrio() {
@@ -601,49 +648,83 @@ function renderPlan() {
     + '<p class="hint"' + (note ? '' : ' style="margin-top:0"') + '>노란 재료는 집에 없어 사야 하는 것입니다. 식단은 일주일치가 끝나면 그때 냉장고에 있는 것으로 새로 짭니다. 중간에 바꾸려면 가계부방에 "냉장고 식단 다시 짜줘"라고 보내세요.</p>';
 }
 
-// 장보기 체크는 이 기기에만 저장 (식단이 바뀌면 초기화)
-const SHOP_KEY = 'fridge_shop_v1';
-function shopChecked() {
-  try {
-    const j = JSON.parse(localStorage.getItem(SHOP_KEY) || '{}');
-    return j.made === (fr.plan && fr.plan.made) ? new Set(j.names || []) : new Set();
-  } catch (e) { return new Set(); }
-}
-function saveShopChecked(set) {
-  try { localStorage.setItem(SHOP_KEY, JSON.stringify({ made: fr.plan && fr.plan.made, names: [...set] })); } catch (e) {}
-}
-function shopRow(name, sub, checked) {
-  return '<button class="shop' + (checked.has(name) ? ' on' : '') + '" data-shop="' + esc(name) + '"><span class="box">' + icon('check', 13, 3) + '</span>'
-    + '<span><div class="shop-name">' + esc(name) + '</div>' + (sub ? '<div class="shop-for">' + esc(sub) + '</div>' : '') + '</span></button>';
+const wonK = n => Number(n).toLocaleString('ko-KR') + '원';
+function shopRow(r) {
+  const sent = SENT_SHOP.has(r.name);
+  const st = sent ? 'sent' : bought.has(r.name) ? 'on' : skipped.has(r.name) ? 'no' : '';
+  const right = sent ? '<span class="pill wait">반영 대기</span>'
+    : st === 'on' ? '<span class="pill wait">샀어요</span>'
+    : st === 'no' ? '<span class="pill">안 삼</span>'
+    : (r.price != null ? '<span class="shop-price">' + wonK(r.price) + '</span>' : '');
+  return '<button class="shop' + (st ? ' ' + st : '') + '" data-shop="' + esc(r.name) + '"' + (sent ? ' disabled' : '') + '><span class="box">' + icon(st === 'no' ? 'x' : 'check', 13, 3) + '</span>'
+    + '<span class="shop-main"><div class="shop-name">' + esc(r.name) + (r.qty ? '<em>' + esc(r.qty) + '</em>' : '') + '</div>' + (r.sub ? '<div class="shop-for">' + esc(r.sub) + '</div>' : '') + '</span>' + right + '</button>';
 }
 function renderShop() {
-  const m = shoppingMap(), checked = shopChecked();
-  const low = fr.items.filter(it => it.low);
-  el('copyShop').hidden = !(m.size + low.length);
-  el('shopList').innerHTML = m.size
-    ? [...m.entries()].map(([name, days]) => shopRow(name, days.map(d => md(d.date) + ' ' + d.dish).join(', '), checked)).join('')
+  const rows = shopRows();
+  const need = rows.filter(r => r.kind === 'need'), low = rows.filter(r => r.kind === 'low');
+  // 예상 금액: '안 살래요'로 고른 것은 뺀다
+  const live = rows.filter(r => !skipped.has(r.name));
+  const total = live.reduce((a, r) => a + (r.price || 0), 0);
+  const unknown = live.filter(r => r.price == null).length;
+  const budget = (fr.plan && fr.plan.budget) || 0;
+  const bc = el('budgetCard');
+  bc.hidden = !(rows.length && (total || budget));
+  if (!bc.hidden) {
+    const pct = budget ? Math.min(100, Math.round(total / budget * 100)) : 0;
+    bc.innerHTML = '<div class="budget-top"><div><div class="card-note">이번 주 장보기 예상</div><b>' + wonK(total) + '</b></div>'
+      + (budget ? '<span>예산 ' + wonK(budget) + '</span>' : '') + '</div>'
+      + (budget ? '<div class="budget-bar"><i class="' + (total > budget * 1.1 ? 'over' : '') + '" style="width:' + pct + '%"></i></div>' : '')
+      + '<p class="hint">가격은 마트 기준 예상값입니다.' + (unknown ? ' 가격을 모르는 ' + unknown + '가지는 빠져 있어요.' : '') + '</p>';
+  }
+  el('copyShop').hidden = !rows.length;
+  el('shopList').innerHTML = need.length
+    ? need.map(shopRow).join('')
     : '<div class="empty">식단 때문에 살 것은 없어요.<br>이번 주 저녁은 집에 있는 재료로 됩니다.</div>';
   el('lowCard').hidden = !low.length;
-  el('lowList').innerHTML = low.map(it => shopRow(it.name, [it.loc, it.qty, it.note].filter(Boolean).join(' · '), checked)).join('');
+  el('lowList').innerHTML = low.map(shopRow).join('');
   const pend = fr.pending || [];
   el('pendCard').hidden = !pend.length;
   el('pendList').innerHTML = pend.map(p => '<div class="receipt"><div><b>' + esc(p.description.replace(/\s*\(.*$/, '')) + '</b><div class="shop-for">' + md(p.date) + '</div></div><span>' + Number(p.amount).toLocaleString('ko-KR') + '원</span></div>').join('');
 }
 function copyShop() {
-  const lines = [...shoppingMap().keys()].concat(fr.items.filter(it => it.low).map(it => it.name));
+  const lines = shopRows().filter(r => !skipped.has(r.name) && !bought.has(r.name)).map(r => r.name + (r.qty ? ' ' + r.qty : ''));
   copyText('장볼 것\n' + lines.map(x => '- ' + x).join('\n'));
   toast('장보기 목록을 복사했어요');
 }
 
+// 장보기 항목을 누르면 '샀어요 / 안 살래요'
+let shopEditing = null;
+function openShop(name) {
+  const r = shopRows().find(x => x.name === name);
+  if (!r) return;
+  shopEditing = name;
+  el('shopTitle').textContent = name;
+  el('shopNow').textContent = [r.qty, r.price != null ? '예상 ' + wonK(r.price) : '', r.sub].filter(Boolean).join(' · ');
+  el('shopUndo').hidden = !(bought.has(name) || skipped.has(name));
+  el('shopModal').hidden = false;
+}
+function closeShop() { el('shopModal').hidden = true; shopEditing = null; }
+function pickShop(what) {
+  const n = shopEditing;
+  if (n) {
+    bought.delete(n); skipped.delete(n);
+    if (what === 'buy') bought.add(n);
+    if (what === 'skip') skipped.add(n);
+  }
+  closeShop(); renderShop(); renderSendbar();
+}
+
 function renderSendbar() {
-  const n = picked.size, l = left.size, c = cooked.size;
-  el('sendbar').hidden = !(n + l + c);
-  if (!(n + l + c)) return;
+  const n = picked.size, l = left.size, c = cooked.size, b = bought.size, k = skipped.size;
+  el('sendbar').hidden = !(n + l + c + b + k);
+  if (!(n + l + c + b + k)) return;
   const names = [...picked].map(k => k.split('|')[0]);
   const parts = [];
   if (n) parts.push(names[0] + (n > 1 ? ' 외 ' + (n - 1) + '가지' : '') + ' 다 먹음');
   if (l) parts.push(l === 1 ? [...left.keys()][0].split('|')[0] + ' ' + [...left.values()][0].qty + ' 남음' : '남은 양 ' + l + '가지');
   if (c) parts.push('저녁 ' + c + '끼 해먹음');
+  if (b) parts.push([...bought][0] + (b > 1 ? ' 외 ' + (b - 1) + '가지' : '') + ' 샀음');
+  if (k) parts.push([...skipped][0] + (k > 1 ? ' 외 ' + (k - 1) + '가지' : '') + ' 안 삼');
   el('sendTitle').textContent = parts.join(' · ');
   el('sendSub').textContent = '가계부방에 보내면 내일 아침 반영';
 }
@@ -681,14 +762,9 @@ document.addEventListener('click', ev => {
     return;
   }
   const sh = ev.target.closest('[data-shop]');
-  if (sh) {
-    const set = shopChecked(), n = sh.dataset.shop;
-    set.has(n) ? set.delete(n) : set.add(n);
-    saveShopChecked(set);
-    renderShop();
-  }
+  if (sh) { if (!sh.disabled) openShop(sh.dataset.shop); }
 });
-function clearPicks() { picked.clear(); left.clear(); cooked.clear(); render(); }
+function clearPicks() { picked.clear(); left.clear(); cooked.clear(); bought.clear(); skipped.clear(); render(); }
 
 // ===== 다 먹음 / 남은 양 고르기 =====
 let editing = null;
@@ -740,6 +816,8 @@ function buildMessage() {
   const nm = k => { const [n, l] = k.split('|'); return l === '냉장' ? n : n + '(' + l + ')'; };
   if (picked.size) lines.push('냉장고 다 먹음: ' + [...picked].map(nm).join(', '));
   if (left.size) lines.push('냉장고 남은 양: ' + [...left.entries()].map(([k, v]) => nm(k) + ' ' + v.qty + (v.low ? ' [거의 다 씀]' : '')).join(', '));
+  if (bought.size) lines.push('냉장고 샀음: ' + [...bought].join(', '));
+  if (skipped.size) lines.push('냉장고 안 삼: ' + [...skipped].join(', '));
   if (cooked.size) lines.push('냉장고 해먹음: ' + planDays().filter(d => cooked.has(d.date)).map(d => md(d.date) + ' ' + d.dish).join(', '));
   return lines.join('\n');
 }
@@ -765,9 +843,9 @@ function sendPicks() {
   if (!text) return;
   copyText(text);
   const sent = loadSent();
-  sent.push({ at: Date.now(), items: [...picked], left: [...left.keys()], cooked: [...cooked] });
+  sent.push({ at: Date.now(), items: [...picked], left: [...left.keys()], cooked: [...cooked], shop: [...bought, ...skipped] });
   try { localStorage.setItem(SENT_KEY, JSON.stringify(sent)); } catch (e) {}
-  picked.clear(); left.clear(); cooked.clear();
+  picked.clear(); left.clear(); cooked.clear(); bought.clear(); skipped.clear();
   render();
   toast('문구를 복사했어요. 텔레그램에서 가계부방을 골라 보내세요. 내일 아침 반영됩니다');
   // 텔레그램 앱의 '보낼 대화 고르기' 화면을 연다. 앱이 안 열리면 복사된 문구를 가계부방에 붙여넣으면 된다
@@ -786,7 +864,7 @@ async function loadData() {
   });
   if (!res.ok) throw new Error('HTTP ' + res.status);
   const j = await res.json();
-  j.items = j.items || []; j.pending = j.pending || []; j.log = j.log || [];
+  j.items = j.items || []; j.pending = j.pending || []; j.log = j.log || []; j.skip = j.skip || [];
   return j;
 }
 function showApp(on) {
@@ -842,7 +920,7 @@ function deleteToken() {
   fr = null;
   initApp();
 }
-document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { closeTokenModal(); closeQty(); } });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { closeTokenModal(); closeQty(); closeShop(); } });
 
 // ===== 시작 =====
 document.querySelectorAll('[data-icon]').forEach(n => { n.insertAdjacentHTML('afterbegin', icon(n.dataset.icon, +n.dataset.size || 20)); });
