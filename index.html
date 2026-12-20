@@ -879,7 +879,7 @@ function renderDayDetail(c) {
     '<b>' + (c.m + 1) + '월 ' + homeDay + '일 ' + dow + '요일</b>' +
     '<button class="day-step" onclick="shiftHomeDay(1)" aria-label="다음날"' + (homeDay >= c.elapsed ? ' disabled' : '') + '>' + icon('chevR', 18) + '</button>' +
     '</div><span>' + won(c.byDay[homeDay]) + '</span></div>' +
-    (items.length ? '<ul>' + items.map(d => txRow(d)).join('') + '</ul>' : '<div class="empty">이 날은 내역이 없습니다</div>');
+    (items.length ? '<ul>' + byRecent(items).map(d => txRow(d)).join('') + '</ul>' : '<div class="empty">이 날은 내역이 없습니다</div>');
 }
 
 function dailyColors(c) {
