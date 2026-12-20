@@ -297,7 +297,7 @@ body.locked .tabs-top, body.locked .tabbar, body.locked .sendbar { visibility: h
     <div class="card">
       <div class="card-head"><h2 class="card-title">재고 채우는 법</h2></div>
       <ol class="how">
-        <li data-n="1">장 본 <b>영수증</b>이나 <b>재료 사진</b>을 텔레그램 가계부방에 올리면 다음 날 아침에 들어갑니다. 재고는 하루 한 번, 아침에 갱신됩니다.</li>
+        <li data-n="1">장 본 <b>영수증</b>이나 <b>재료 사진</b>을 텔레그램 가계부방에 올리면 3시간 안에 들어갑니다. 재고는 가계부와 같이 3시간마다 갱신됩니다.</li>
         <li data-n="2">가계부에 식재료 결제가 잡히면 품목이 보이는 만큼 자동으로 추가됩니다.</li>
         <li data-n="3">장 본 건 <b>장보기</b> 탭에서 눌러 <b>샀어요</b>, 안 살 건 <b>안 살래요</b>를 고르고 <b>텔레그램 전송</b>.</li>
         <li data-n="4">다 먹었거나 양이 줄어든 건 위 목록에서 눌러 <b>다 먹음</b>이나 <b>남은 양</b>을 고른 뒤 <b>텔레그램 전송</b>. 직접 <code>냉장고 다 먹음: 계란, 두부</code>라고 써도 됩니다.</li>
@@ -474,8 +474,8 @@ const SENT_KEY = 'fridge_sent_v1';
 function loadSent() {
   let a = [];
   try { a = JSON.parse(localStorage.getItem(SENT_KEY) || '[]'); } catch (e) {}
-  // 재고는 하루 한 번(아침) 갱신된다. 보낸 뒤 데이터가 새로 갱신됐으면 반영된 것으로 보고 지운다
-  const cut = Math.max(Date.now() - 36 * 3600 * 1000, fr && fr.updated ? Date.parse(fr.updated) || 0 : 0);
+  // 재고는 3시간마다 갱신된다. 보낸 뒤 데이터가 새로 갱신됐으면 반영된 것으로 보고 지운다 (안 바뀌어도 12시간 뒤엔 지운다)
+  const cut = Math.max(Date.now() - 12 * 3600 * 1000, fr && fr.updated ? Date.parse(fr.updated) || 0 : 0);
   return a.filter(x => x.at > cut);
 }
 let SENT_ITEMS = new Set(), SENT_LEFT = new Set(), SENT_COOKED = new Set(), SENT_SHOP = new Set();
@@ -528,7 +528,7 @@ function renderTonight() {
   if (!day) {
     const next = planDays().find(d => d.date > t);
     box.innerHTML = '<div class="label">오늘 저녁</div><div class="dish">식단이 없어요</div>'
-      + '<div class="tip">' + (next ? '다음 식단은 ' + md(next.date) + ' ' + esc(next.dish) + '입니다.' : '내일 아침 업데이트 때 일주일치 저녁을 새로 짭니다. 바꾸고 싶은 게 있으면 가계부방에 "냉장고 식단 다시 짜줘"라고 보내세요.') + '</div>';
+      + '<div class="tip">' + (next ? '다음 식단은 ' + md(next.date) + ' ' + esc(next.dish) + '입니다.' : '다음 업데이트 때 일주일치 저녁을 새로 짭니다. 바꾸고 싶은 게 있으면 가계부방에 "냉장고 식단 다시 짜줘"라고 보내세요.') + '</div>';
     return;
   }
   const need = day.ings.filter(i => !hasIng(i));
@@ -625,7 +625,7 @@ function renderPlan() {
   const days = planDays(), t = todayStr();
   if (!days.length) {
     el('planNote').textContent = '';
-    el('planList').innerHTML = '<div class="empty">아직 식단이 없어요. 내일 아침 업데이트 때 일주일치를 짭니다.</div>';
+    el('planList').innerHTML = '<div class="empty">아직 식단이 없어요. 다음 업데이트 때 일주일치를 짭니다.</div>';
     el('planMemo').hidden = true;
     return;
   }
@@ -726,7 +726,7 @@ function renderSendbar() {
   if (b) parts.push([...bought][0] + (b > 1 ? ' 외 ' + (b - 1) + '가지' : '') + ' 샀음');
   if (k) parts.push([...skipped][0] + (k > 1 ? ' 외 ' + (k - 1) + '가지' : '') + ' 안 삼');
   el('sendTitle').textContent = parts.join(' · ');
-  el('sendSub').textContent = '가계부방에 보내면 내일 아침 반영';
+  el('sendSub').textContent = '가계부방에 보내면 3시간 안에 반영';
 }
 
 function render() {
@@ -847,7 +847,7 @@ function sendPicks() {
   try { localStorage.setItem(SENT_KEY, JSON.stringify(sent)); } catch (e) {}
   picked.clear(); left.clear(); cooked.clear(); bought.clear(); skipped.clear();
   render();
-  toast('문구를 복사했어요. 텔레그램에서 가계부방을 골라 보내세요. 내일 아침 반영됩니다');
+  toast('문구를 복사했어요. 텔레그램에서 가계부방을 골라 보내세요. 3시간 안에 반영됩니다');
   // 텔레그램 앱의 '보낼 대화 고르기' 화면을 연다. 앱이 안 열리면 복사된 문구를 가계부방에 붙여넣으면 된다
   location.href = 'tg://msg?text=' + encodeURIComponent(text);
 }
